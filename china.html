@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>循链 LoopLink · 全国处理厂地图</title>
+<link rel="stylesheet" href="assets/app.css">
+<link rel="stylesheet" href="assets/china.css">
+<link rel="icon" href="favicon.ico" sizes="32x32">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="site.webmanifest">
+<meta name="theme-color" content="#0f8b6c">
+</head>
+<body data-page="china">
+<div class="app">
+  <aside class="sidebar" id="sidebar"></aside>
+  <div class="main">
+    <header class="topbar" id="topbar"></header>
+    <nav class="mnav" id="mnav"></nav>
+    <div class="content">
+      <section class="view active" id="view-china">
+        <div class="cm-kpis" id="cm-kpis"></div>
+
+        <div class="cm-layout">
+          <div class="card cm-map-card">
+            <div class="card-head cm-head">
+              <div class="card-title">
+                <span class="bar"></span><span id="cm-title">全国处理厂分布</span>
+                <span class="cm-crumb" id="cm-crumb">全国 · 34 个省级行政区</span>
+              </div>
+              <div class="cm-tools">
+                <label class="cm-filter" title="按可处理的废物类型筛选">
+                  <span>废物类型</span>
+                  <select id="cm-waste" aria-label="按可处理的废物类型筛选处理厂"></select>
+                </label>
+                <button class="btn btn-ghost btn-sm" id="cm-coverage" type="button" disabled>覆盖范围</button>
+                <button class="btn btn-ghost btn-sm" id="cm-back" type="button" hidden>← 返回全国</button>
+              </div>
+            </div>
+
+            <div class="cm-nearby" id="cm-nearby">
+              <div class="cm-nearby-row">
+                <label class="cm-nearby-field">纬度
+                  <input id="cm-lat" type="number" step="0.0001" min="17" max="54" placeholder="如 30.5928">
+                </label>
+                <label class="cm-nearby-field">经度
+                  <input id="cm-lng" type="number" step="0.0001" min="73" max="135" placeholder="如 114.3055">
+                </label>
+                <label class="cm-nearby-field">废物类型
+                  <select id="cm-nearby-type" aria-label="附近处理厂废物类型"></select>
+                </label>
+                <button class="btn btn-primary btn-sm" id="cm-nearby-search" type="button">查询附近</button>
+                <button class="btn btn-ghost btn-sm" id="cm-nearby-clear" type="button" hidden>清除查询</button>
+                <span class="cm-nearby-hint">输入中国境内经纬度，显示最近的 5 家处理厂</span>
+              </div>
+              <div class="cm-nearby-msg" id="cm-nearby-msg" hidden></div>
+            </div>
+
+            <div class="cm-stage" id="cm-stage">
+              <svg id="cm-map" viewBox="0 0 1000 760" role="group"
+                   aria-label="全国处理厂分布地图：圆点表示处理厂，点击省份进入省级地图"></svg>
+              <div class="cm-tooltip" id="cm-tooltip" hidden></div>
+            </div>
+            <div class="cm-mobile-note">点击省份进入省级地图 · 点击圆点查看处理厂信息</div>
+            <div class="cm-legend" id="cm-legend"></div>
+          </div>
+
+          <aside class="card cm-side" id="cm-side" aria-live="polite"></aside>
+        </div>
+      </section>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+<div class="loading-ov" id="loading">
+  <div>
+    <div class="spinner" style="margin:0 auto"></div>
+    <div class="loading-txt" id="loading-txt">正在构建地图…</div>
+  </div>
+</div>
+
+<script src="assets/geo-china.js"></script>
+<script src="assets/demo-plants-map.js"></script>
+<script src="assets/china-map.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>
