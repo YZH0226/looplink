@@ -34,7 +34,10 @@ body{
 .num{font-variant-numeric:tabular-nums;font-feature-settings:"tnum"}
 button{font-family:inherit;cursor:pointer;border:none;background:none;color:inherit}
 button:disabled{cursor:not-allowed;opacity:.55;transform:none!important;filter:none!important;box-shadow:none}
-a,button,[tabindex]:focus-visible{outline:2px solid var(--green-2);outline-offset:2px}
+/* 焦点环只在键盘 Tab 导航时出现，鼠标点击不显示。
+   注意 :focus-visible 必须逐个选择器挂上；写成 `a,button,[tabindex]:focus-visible`
+   会让所有 <a>/<button> 永久带一圈绿框（等价于给每个按钮加边框）。 */
+a:focus-visible,button:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--green-2);outline-offset:2px}
 input,select{font-family:inherit;font-size:13.5px;color:var(--ink);background:#fff;border:1px solid var(--line);
   border-radius:9px;padding:9px 11px;width:100%;outline:none;transition:.15s}
 input:focus,select:focus{border-color:var(--green-2);box-shadow:0 0 0 3px rgba(18,163,126,.12)}
