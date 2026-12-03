@@ -24,9 +24,38 @@ const CITY = {
   '济南':[36.65,117.12], '青岛':[36.07,120.38], '潍坊':[36.71,119.16], '临沂':[35.10,118.36], '淄博':[36.81,118.06],
   '石家庄':[38.04,114.51], '唐山':[39.63,118.18], '保定':[38.87,115.46],
   '郑州':[34.75,113.62], '洛阳':[34.62,112.45], '武汉':[30.59,114.31], '长沙':[28.23,112.94],
+  /* 湖北 17 个地级行政区（省域地图与撮合距离共用） */
+  '黄石':[30.20,115.04], '十堰':[32.63,110.79], '宜昌':[30.70,111.29], '襄阳':[32.04,112.14],
+  '鄂州':[30.40,114.89], '荆门':[31.04,112.20], '孝感':[30.92,113.92], '荆州':[30.33,112.24],
+  '黄冈':[30.45,114.87], '咸宁':[29.84,114.32], '随州':[31.72,113.37], '恩施':[30.28,109.49],
+  '仙桃':[30.36,113.45], '潜江':[30.42,112.90], '天门':[30.65,113.17], '神农架':[31.74,110.67],
   '成都':[30.57,104.07], '绵阳':[31.47,104.68], '重庆':[29.56,106.55],
   '南昌':[28.68,115.86], '宜春':[27.81,114.42], '福州':[26.07,119.30], '泉州':[24.87,118.68],
-  '沈阳':[41.80,123.43], '大连':[38.91,121.61], '合肥':[31.82,117.23], '西安':[34.34,108.94], '太原':[37.87,112.55]
+  '沈阳':[41.80,123.43], '大连':[38.91,121.61], '合肥':[31.82,117.23], '西安':[34.34,108.94], '太原':[37.87,112.55],
+  '呼和浩特':[40.84,111.75],
+  '包头':[40.66,109.84],
+  '鄂尔多斯':[39.61,109.78],
+  '大同':[40.08,113.3],
+  '临汾':[36.09,111.52],
+  '昆明':[25.04,102.72],
+  '曲靖':[25.49,103.8],
+  '贵阳':[26.65,106.63],
+  '六盘水':[26.59,104.83],
+  '南宁':[22.82,108.32],
+  '柳州':[24.33,109.41],
+  '哈尔滨':[45.8,126.53],
+  '大庆':[46.59,125.1],
+  '乌鲁木齐':[43.83,87.62],
+  '昌吉':[44.01,87.3],
+  '兰州':[36.06,103.83],
+  '嘉峪关':[39.77,98.29],
+  '长春':[43.82,125.32],
+  '银川':[38.49,106.23],
+  '西宁':[36.62,101.78],
+  '拉萨':[29.65,91.14],
+  '北京':[39.9,116.41],
+  '天津':[39.13,117.2],
+  '上海':[31.23,121.47],
 };
 
 /* 省份 → 经济大区 */
@@ -64,69 +93,340 @@ const SEED = {
     { id:'S18',company:'泉州鞋服产业基地',     province:'福建', city:'泉州', type:'废纺织品',   qty:240, price:520 },
     { id:'S19',company:'沈阳橡胶制品厂',       province:'辽宁', city:'沈阳', type:'废橡胶',     qty:190, price:400 },
     { id:'S20',company:'佛山陶瓷包装厂',       province:'广东', city:'佛山', type:'废玻璃',     qty:180, price:190 },
-    { id:'S21',company:'武汉餐饮集团',         province:'湖北', city:'武汉', type:'餐厨垃圾',   qty:350, price:280 }
+    { id:'S21',company:'武汉餐饮集团',         province:'湖北', city:'武汉', type:'餐厨垃圾',   qty:350, price:280 },
+    /* ---- 湖北试点：17 个市州的废物供给底数 ---- */
+    { id:'S22',company:'武汉纸业包装',         province:'湖北', city:'武汉', type:'废纸',       qty:240, price:1160 },
+    { id:'S23',company:'武汉汽车零部件',       province:'湖北', city:'武汉', type:'废金属',     qty:180, price:2060 },
+    { id:'S24',company:'宜昌磷化工包装',       province:'湖北', city:'宜昌', type:'废塑料',     qty:120, price:770 },
+    { id:'S25',company:'宜昌再生纸品',         province:'湖北', city:'宜昌', type:'废纸',       qty:160, price:1140 },
+    { id:'S26',company:'襄阳汽车零部件',       province:'湖北', city:'襄阳', type:'废金属',     qty:200, price:2040 },
+    { id:'S27',company:'襄阳橡胶制品',         province:'湖北', city:'襄阳', type:'废橡胶',     qty:90,  price:420 },
+    { id:'S28',company:'荆门新能源电池',       province:'湖北', city:'荆门', type:'废旧锂电池', qty:110, price:1810 },
+    { id:'S29',company:'荆门塑编产业园',       province:'湖北', city:'荆门', type:'废塑料',     qty:130, price:760 },
+    { id:'S30',company:'黄石铜加工',           province:'湖北', city:'黄石', type:'废金属',     qty:170, price:2080 },
+    { id:'S31',company:'黄石玻璃制品',         province:'湖北', city:'黄石', type:'废玻璃',     qty:80,  price:185 },
+    { id:'S32',company:'孝感纸品包装',         province:'湖北', city:'孝感', type:'废纸',       qty:100, price:1150 },
+    { id:'S33',company:'孝感纺织服装',         province:'湖北', city:'孝感', type:'废纺织品',   qty:70,  price:535 },
+    { id:'S34',company:'荆州家电制造',         province:'湖北', city:'荆州', type:'废塑料',     qty:90,  price:765 },
+    { id:'S35',company:'荆州餐厨收运',         province:'湖北', city:'荆州', type:'餐厨垃圾',   qty:120, price:270 },
+    { id:'S36',company:'十堰汽车零部件',       province:'湖北', city:'十堰', type:'废金属',     qty:120, price:2030 },
+    { id:'S37',company:'十堰轮胎制造',         province:'湖北', city:'十堰', type:'废橡胶',     qty:60,  price:415 },
+    { id:'S38',company:'鄂州金属制品',         province:'湖北', city:'鄂州', type:'废金属',     qty:100, price:2050 },
+    { id:'S39',company:'鄂州玻璃制品',         province:'湖北', city:'鄂州', type:'废玻璃',     qty:60,  price:180 },
+    { id:'S40',company:'黄冈纺织集群',         province:'湖北', city:'黄冈', type:'废纺织品',   qty:80,  price:525 },
+    { id:'S41',company:'黄冈包装印刷',         province:'湖北', city:'黄冈', type:'废纸',       qty:70,  price:1130 },
+    { id:'S42',company:'咸宁竹木加工',         province:'湖北', city:'咸宁', type:'废木材',     qty:90,  price:225 },
+    { id:'S43',company:'咸宁塑料制品',         province:'湖北', city:'咸宁', type:'废塑料',     qty:60,  price:755 },
+    { id:'S44',company:'随州专用汽车',         province:'湖北', city:'随州', type:'废金属',     qty:70,  price:2020 },
+    { id:'S45',company:'随州农产品包装',       province:'湖北', city:'随州', type:'废纸',       qty:50,  price:1120 },
+    { id:'S46',company:'仙桃无纺布集群',       province:'湖北', city:'仙桃', type:'废纺织品',   qty:90,  price:545 },
+    { id:'S47',company:'潜江石油化工',         province:'湖北', city:'潜江', type:'废塑料',     qty:70,  price:775 },
+    { id:'S48',company:'天门纺织服装',         province:'湖北', city:'天门', type:'废纺织品',   qty:60,  price:520 },
+    { id:'S49',company:'恩施生态农业',         province:'湖北', city:'恩施', type:'餐厨垃圾',   qty:90,  price:265 },
+    { id:'S50',company:'恩施木业加工',         province:'湖北', city:'恩施', type:'废木材',     qty:70,  price:215 },
+    { id:'S51',company:'神农架林区木业',       province:'湖北', city:'神农架', type:'废木材',   qty:40,  price:210 }
   ],
   processors: [
-    { id:'P1', name:'东莞再生塑料科技',   province:'广东', city:'东莞', rating:4.8,
-      accepts:['废塑料'], cap:1200, load:780,
-      outputs:[{type:'再生塑料粒子',ratio:0.75},{type:'塑料碎片',ratio:0.12}] },
-    { id:'P2', name:'清远金属熔炼集团',   province:'广东', city:'清远', rating:4.7,
-      accepts:['废金属'], cap:1500, load:900,
-      outputs:[{type:'再生金属锭',ratio:0.90}] },
-    { id:'P3', name:'苏州电子废弃物处置中心', province:'江苏', city:'苏州', rating:4.6,
-      accepts:['电子废弃物'], cap:600, load:380,
-      outputs:[{type:'再生铜',ratio:0.22},{type:'贵金属精矿',ratio:0.03},{type:'再生塑料粒子',ratio:0.30}] },
-    { id:'P4', name:'南通纺织再生科技',   province:'江苏', city:'南通', rating:4.5,
-      accepts:['废纺织品'], cap:700, load:300,
-      outputs:[{type:'再生纤维',ratio:0.68},{type:'擦机布',ratio:0.20}] },
-    { id:'P5', name:'绍兴再生纤维集团',   province:'浙江', city:'绍兴', rating:4.6,
-      accepts:['废纺织品'], cap:800, load:620,
-      outputs:[{type:'再生纤维',ratio:0.70},{type:'擦机布',ratio:0.18}] },
-    { id:'P6', name:'台州循环塑料',       province:'浙江', city:'台州', rating:4.5,
-      accepts:['废塑料'], cap:900, load:420,
-      outputs:[{type:'再生塑料粒子',ratio:0.78},{type:'塑料碎片',ratio:0.10}] },
-    { id:'P7', name:'潍坊再生纸业',       province:'山东', city:'潍坊', rating:4.7,
-      accepts:['废纸'], cap:1400, load:700,
-      outputs:[{type:'再生纸浆',ratio:0.82},{type:'纸板',ratio:0.10}] },
-    { id:'P8', name:'唐山再生金属冶炼',   province:'河北', city:'唐山', rating:4.6,
-      accepts:['废金属'], cap:1600, load:850,
-      outputs:[{type:'再生金属锭',ratio:0.88}] },
-    { id:'P9', name:'保定橡胶再生',       province:'河北', city:'保定', rating:4.4,
-      accepts:['废橡胶'], cap:500, load:200,
-      outputs:[{type:'再生胶',ratio:0.55},{type:'胶粉',ratio:0.35}] },
-    { id:'P10',name:'郑州纸业循环',       province:'河南', city:'郑州', rating:4.5,
-      accepts:['废纸'], cap:900, load:500,
-      outputs:[{type:'再生纸浆',ratio:0.80},{type:'纸板',ratio:0.12}] },
-    { id:'P11',name:'武汉电子拆解',       province:'湖北', city:'武汉', rating:4.5,
-      accepts:['电子废弃物'], cap:400, load:200,
-      outputs:[{type:'再生铜',ratio:0.20},{type:'贵金属精矿',ratio:0.04},{type:'再生塑料粒子',ratio:0.28}] },
-    { id:'P12',name:'成都餐厨资源化',     province:'四川', city:'成都', rating:4.4,
-      accepts:['餐厨垃圾'], cap:800, load:400,
-      outputs:[{type:'工业油脂',ratio:0.08},{type:'有机肥',ratio:0.25}] },
-    { id:'P13',name:'重庆塑料再生',       province:'重庆', city:'重庆', rating:4.3,
-      accepts:['废塑料'], cap:700, load:300,
-      outputs:[{type:'再生塑料粒子',ratio:0.72},{type:'塑料碎片',ratio:0.15}] },
-    { id:'P14',name:'洪都再生纸业',       province:'江西', city:'南昌', rating:4.8,
-      accepts:['废纸'], cap:500, load:420,
-      outputs:[{type:'再生纸浆',ratio:0.82},{type:'纸板',ratio:0.10}] },
-    { id:'P15',name:'宜春锂电循环',       province:'江西', city:'宜春', rating:4.9,
-      accepts:['废旧锂电池'], cap:900, load:400,
-      outputs:[{type:'黑粉',ratio:0.40},{type:'再生锂盐',ratio:0.12},{type:'再生铜',ratio:0.15}] },
-    { id:'P16',name:'泉州纺织再生',       province:'福建', city:'泉州', rating:4.4,
-      accepts:['废纺织品'], cap:500, load:300,
-      outputs:[{type:'再生纤维',ratio:0.66},{type:'擦机布',ratio:0.22}] },
-    { id:'P17',name:'沈阳橡胶循环',       province:'辽宁', city:'沈阳', rating:4.3,
-      accepts:['废橡胶'], cap:450, load:180,
-      outputs:[{type:'再生胶',ratio:0.58},{type:'胶粉',ratio:0.32}] },
-    { id:'P18',name:'临沂木业再生',       province:'山东', city:'临沂', rating:4.2,
-      accepts:['废木材'], cap:600, load:220,
-      outputs:[{type:'再生板材',ratio:0.60},{type:'生物质燃料',ratio:0.30}] },
-    { id:'P19',name:'徐州玻璃再生',       province:'江苏', city:'徐州', rating:4.3,
-      accepts:['废玻璃'], cap:500, load:200,
-      outputs:[{type:'玻璃熟料',ratio:0.85}] },
-    { id:'P20',name:'佛山玻璃循环',       province:'广东', city:'佛山', rating:4.4,
-      accepts:['废玻璃'], cap:400, load:250,
-      outputs:[{type:'玻璃熟料',ratio:0.86}] }
+    { id:'P1', name:'呼和浩特电子再生资源', province:'内蒙古', city:'呼和浩特', rating:4.2, wasteType:'综合型',
+      accepts:['电子废弃物', '废金属'], cap:260, load:91,
+      outputs:[{type:'再生铜',ratio:0.13}, {type:'贵金属精矿',ratio:0.026}, {type:'再生塑料粒子',ratio:0.183}, {type:'再生金属锭',ratio:0.561}] },
+    { id:'P2', name:'包头锂电循环科技', province:'内蒙古', city:'包头', rating:4.9, wasteType:'综合型',
+      accepts:['废旧锂电池', '电子废弃物'], cap:397, load:254,
+      outputs:[{type:'黑粉',ratio:0.303}, {type:'再生锂盐',ratio:0.091}, {type:'再生铜',ratio:0.265}, {type:'贵金属精矿',ratio:0.03}, {type:'再生塑料粒子',ratio:0.212}] },
+    { id:'P3', name:'鄂尔多斯纸业环保科技', province:'内蒙古', city:'鄂尔多斯', rating:4.8, wasteType:'综合型',
+      accepts:['废纸', '废木材'], cap:534, load:336,
+      outputs:[{type:'再生纸浆',ratio:0.394}, {type:'纸板',ratio:0.051}, {type:'再生板材',ratio:0.303}, {type:'生物质燃料',ratio:0.152}] },
+    { id:'P4', name:'呼和浩特纺织资源化利用', province:'内蒙古', city:'呼和浩特', rating:4.7, wasteType:'综合型',
+      accepts:['废纺织品', '废塑料'], cap:671, load:416,
+      outputs:[{type:'再生纤维',ratio:0.349}, {type:'擦机布',ratio:0.106}, {type:'再生塑料粒子',ratio:0.381}, {type:'塑料碎片',ratio:0.064}] },
+    { id:'P5', name:'包头纺织循环经济', province:'内蒙古', city:'包头', rating:4.6, wasteType:'综合型',
+      accepts:['废纺织品', '废塑料'], cap:808, load:493,
+      outputs:[{type:'再生纤维',ratio:0.349}, {type:'擦机布',ratio:0.106}, {type:'再生塑料粒子',ratio:0.381}, {type:'塑料碎片',ratio:0.064}] },
+    { id:'P6', name:'太原塑料再生资源', province:'山西', city:'太原', rating:4.5, wasteType:'综合型',
+      accepts:['废塑料', '废橡胶'], cap:945, load:567,
+      outputs:[{type:'再生塑料粒子',ratio:0.377}, {type:'塑料碎片',ratio:0.063}, {type:'再生胶',ratio:0.288}, {type:'胶粉',ratio:0.173}] },
+    { id:'P7', name:'大同木业循环科技', province:'山西', city:'大同', rating:4.4, wasteType:'综合型',
+      accepts:['废木材', '废纸'], cap:1082, load:638,
+      outputs:[{type:'再生板材',ratio:0.303}, {type:'生物质燃料',ratio:0.152}, {type:'再生纸浆',ratio:0.394}, {type:'纸板',ratio:0.051}] },
+    { id:'P8', name:'临汾电子环保科技', province:'山西', city:'临汾', rating:4.3, wasteType:'综合型',
+      accepts:['电子废弃物', '废金属'], cap:279, load:162,
+      outputs:[{type:'再生铜',ratio:0.13}, {type:'贵金属精矿',ratio:0.026}, {type:'再生塑料粒子',ratio:0.183}, {type:'再生金属锭',ratio:0.561}] },
+    { id:'P9', name:'太原金属资源化利用', province:'山西', city:'太原', rating:4.2, wasteType:'综合型',
+      accepts:['废金属', '电子废弃物'], cap:416, load:237,
+      outputs:[{type:'再生金属锭',ratio:0.561}, {type:'再生铜',ratio:0.13}, {type:'贵金属精矿',ratio:0.026}, {type:'再生塑料粒子',ratio:0.183}] },
+    { id:'P10', name:'济南纺织循环经济', province:'山东', city:'济南', rating:4.9, wasteType:'综合型',
+      accepts:['废纺织品', '废塑料'], cap:553, load:310,
+      outputs:[{type:'再生纤维',ratio:0.349}, {type:'擦机布',ratio:0.106}, {type:'再生塑料粒子',ratio:0.381}, {type:'塑料碎片',ratio:0.064}] },
+    { id:'P11', name:'青岛木业再生资源', province:'山东', city:'青岛', rating:4.8, wasteType:'综合型',
+      accepts:['废木材', '废纸'], cap:690, load:380,
+      outputs:[{type:'再生板材',ratio:0.303}, {type:'生物质燃料',ratio:0.152}, {type:'再生纸浆',ratio:0.394}, {type:'纸板',ratio:0.051}] },
+    { id:'P12', name:'潍坊木业循环科技', province:'山东', city:'潍坊', rating:4.7, wasteType:'综合型',
+      accepts:['废木材', '废纸'], cap:827, load:447,
+      outputs:[{type:'再生板材',ratio:0.303}, {type:'生物质燃料',ratio:0.152}, {type:'再生纸浆',ratio:0.394}, {type:'纸板',ratio:0.051}] },
+    { id:'P13', name:'临沂纸业环保科技', province:'山东', city:'临沂', rating:4.6, wasteType:'综合型',
+      accepts:['废纸', '废木材'], cap:964, load:511,
+      outputs:[{type:'再生纸浆',ratio:0.394}, {type:'纸板',ratio:0.051}, {type:'再生板材',ratio:0.303}, {type:'生物质燃料',ratio:0.152}] },
+    { id:'P14', name:'淄博塑料资源化利用', province:'山东', city:'淄博', rating:4.5, wasteType:'综合型',
+      accepts:['废塑料', '废橡胶'], cap:1101, load:573,
+      outputs:[{type:'再生塑料粒子',ratio:0.377}, {type:'塑料碎片',ratio:0.063}, {type:'再生胶',ratio:0.288}, {type:'胶粉',ratio:0.173}] },
+    { id:'P15', name:'济南橡胶循环经济', province:'山东', city:'济南', rating:4.4, wasteType:'综合型',
+      accepts:['废橡胶', '废塑料'], cap:298, load:152,
+      outputs:[{type:'再生胶',ratio:0.288}, {type:'胶粉',ratio:0.173}, {type:'再生塑料粒子',ratio:0.377}, {type:'塑料碎片',ratio:0.063}] },
+    { id:'P16', name:'青岛餐厨再生资源', province:'山东', city:'青岛', rating:4.3, wasteType:'综合型',
+      accepts:['餐厨垃圾', '废木材'], cap:435, load:218,
+      outputs:[{type:'工业油脂',ratio:0.059}, {type:'有机肥',ratio:0.183}, {type:'再生板材',ratio:0.439}, {type:'生物质燃料',ratio:0.22}] },
+    { id:'P17', name:'潍坊玻璃循环科技', province:'山东', city:'潍坊', rating:4.2,
+      accepts:['废玻璃'], cap:572, load:280,
+      outputs:[{type:'玻璃熟料',ratio:0.9}] },
+    { id:'P18', name:'广州橡胶环保科技', province:'广东', city:'广州', rating:4.9, wasteType:'综合型',
+      accepts:['废橡胶', '废塑料'], cap:709, load:340,
+      outputs:[{type:'再生胶',ratio:0.288}, {type:'胶粉',ratio:0.173}, {type:'再生塑料粒子',ratio:0.377}, {type:'塑料碎片',ratio:0.063}] },
+    { id:'P19', name:'深圳玻璃资源化利用', province:'广东', city:'深圳', rating:4.8,
+      accepts:['废玻璃'], cap:846, load:398,
+      outputs:[{type:'玻璃熟料',ratio:0.9}] },
+    { id:'P20', name:'东莞纸业循环经济', province:'广东', city:'东莞', rating:4.7, wasteType:'综合型',
+      accepts:['废纸', '废木材'], cap:983, load:452,
+      outputs:[{type:'再生纸浆',ratio:0.394}, {type:'纸板',ratio:0.051}, {type:'再生板材',ratio:0.303}, {type:'生物质燃料',ratio:0.152}] },
+    { id:'P21', name:'佛山木业再生资源', province:'广东', city:'佛山', rating:4.6, wasteType:'综合型',
+      accepts:['废木材', '废纸'], cap:1120, load:504,
+      outputs:[{type:'再生板材',ratio:0.303}, {type:'生物质燃料',ratio:0.152}, {type:'再生纸浆',ratio:0.394}, {type:'纸板',ratio:0.051}] },
+    { id:'P22', name:'清远电子循环科技', province:'广东', city:'清远', rating:4.5, wasteType:'综合型',
+      accepts:['电子废弃物', '废金属'], cap:317, load:139,
+      outputs:[{type:'再生铜',ratio:0.13}, {type:'贵金属精矿',ratio:0.026}, {type:'再生塑料粒子',ratio:0.183}, {type:'再生金属锭',ratio:0.561}] },
+    { id:'P23', name:'广州电子环保科技', province:'广东', city:'广州', rating:4.4, wasteType:'综合型',
+      accepts:['电子废弃物', '废金属'], cap:454, load:195,
+      outputs:[{type:'再生铜',ratio:0.13}, {type:'贵金属精矿',ratio:0.026}, {type:'再生塑料粒子',ratio:0.183}, {type:'再生金属锭',ratio:0.561}] },
+    { id:'P24', name:'深圳木业资源化利用', province:'广东', city:'深圳', rating:4.3, wasteType:'综合型',
+      accepts:['废木材', '废纸'], cap:591, load:248,
+      outputs:[{type:'再生板材',ratio:0.303}, {type:'生物质燃料',ratio:0.152}, {type:'再生纸浆',ratio:0.394}, {type:'纸板',ratio:0.051}] },
+    { id:'P25', name:'东莞电子循环经济', province:'广东', city:'东莞', rating:4.2, wasteType:'综合型',
+      accepts:['电子废弃物', '废金属'], cap:728, load:298,
+      outputs:[{type:'再生铜',ratio:0.13}, {type:'贵金属精矿',ratio:0.026}, {type:'再生塑料粒子',ratio:0.183}, {type:'再生金属锭',ratio:0.561}] },
+    { id:'P26', name:'佛山橡胶再生资源', province:'广东', city:'佛山', rating:4.9, wasteType:'综合型',
+      accepts:['废橡胶', '废塑料'], cap:865, load:346,
+      outputs:[{type:'再生胶',ratio:0.288}, {type:'胶粉',ratio:0.173}, {type:'再生塑料粒子',ratio:0.377}, {type:'塑料碎片',ratio:0.063}] },
+    { id:'P27', name:'南京金属循环科技', province:'江苏', city:'南京', rating:4.8, wasteType:'综合型',
+      accepts:['废金属', '电子废弃物'], cap:1002, load:391,
+      outputs:[{type:'再生金属锭',ratio:0.561}, {type:'再生铜',ratio:0.13}, {type:'贵金属精矿',ratio:0.026}, {type:'再生塑料粒子',ratio:0.183}] },
+    { id:'P28', name:'苏州金属环保科技', province:'江苏', city:'苏州', rating:4.7, wasteType:'综合型',
+      accepts:['废金属', '电子废弃物'], cap:1139, load:433,
+      outputs:[{type:'再生金属锭',ratio:0.561}, {type:'再生铜',ratio:0.13}, {type:'贵金属精矿',ratio:0.026}, {type:'再生塑料粒子',ratio:0.183}] },
+    { id:'P29', name:'无锡金属资源化利用', province:'江苏', city:'无锡', rating:4.6, wasteType:'综合型',
+      accepts:['废金属', '电子废弃物'], cap:336, load:124,
+      outputs:[{type:'再生金属锭',ratio:0.561}, {type:'再生铜',ratio:0.13}, {type:'贵金属精矿',ratio:0.026}, {type:'再生塑料粒子',ratio:0.183}] },
+    { id:'P30', name:'南通餐厨循环经济', province:'江苏', city:'南通', rating:4.5, wasteType:'综合型',
+      accepts:['餐厨垃圾', '废木材'], cap:473, load:170,
+      outputs:[{type:'工业油脂',ratio:0.059}, {type:'有机肥',ratio:0.183}, {type:'再生板材',ratio:0.439}, {type:'生物质燃料',ratio:0.22}] },
+    { id:'P31', name:'常州橡胶再生资源', province:'江苏', city:'常州', rating:4.4, wasteType:'综合型',
+      accepts:['废橡胶', '废塑料'], cap:610, load:214,
+      outputs:[{type:'再生胶',ratio:0.288}, {type:'胶粉',ratio:0.173}, {type:'再生塑料粒子',ratio:0.377}, {type:'塑料碎片',ratio:0.063}] },
+    { id:'P32', name:'徐州玻璃循环科技', province:'江苏', city:'徐州', rating:4.3,
+      accepts:['废玻璃'], cap:747, load:478,
+      outputs:[{type:'玻璃熟料',ratio:0.9}] },
+    { id:'P33', name:'宿迁金属环保科技', province:'江苏', city:'宿迁', rating:4.2, wasteType:'综合型',
+      accepts:['废金属', '电子废弃物'], cap:884, load:557,
+      outputs:[{type:'再生金属锭',ratio:0.561}, {type:'再生铜',ratio:0.13}, {type:'贵金属精矿',ratio:0.026}, {type:'再生塑料粒子',ratio:0.183}] },
+    { id:'P34', name:'南京木业资源化利用', province:'江苏', city:'南京', rating:4.9, wasteType:'综合型',
+      accepts:['废木材', '废纸'], cap:1021, load:633,
+      outputs:[{type:'再生板材',ratio:0.303}, {type:'生物质燃料',ratio:0.152}, {type:'再生纸浆',ratio:0.394}, {type:'纸板',ratio:0.051}] },
+    { id:'P35', name:'苏州塑料循环经济', province:'江苏', city:'苏州', rating:4.8, wasteType:'综合型',
+      accepts:['废塑料', '废橡胶'], cap:1158, load:706,
+      outputs:[{type:'再生塑料粒子',ratio:0.377}, {type:'塑料碎片',ratio:0.063}, {type:'再生胶',ratio:0.288}, {type:'胶粉',ratio:0.173}] },
+    { id:'P36', name:'杭州塑料再生资源', province:'浙江', city:'杭州', rating:4.7, wasteType:'综合型',
+      accepts:['废塑料', '废橡胶'], cap:355, load:213,
+      outputs:[{type:'再生塑料粒子',ratio:0.377}, {type:'塑料碎片',ratio:0.063}, {type:'再生胶',ratio:0.288}, {type:'胶粉',ratio:0.173}] },
+    { id:'P37', name:'宁波塑料循环科技', province:'浙江', city:'宁波', rating:4.6, wasteType:'综合型',
+      accepts:['废塑料', '废橡胶'], cap:492, load:290,
+      outputs:[{type:'再生塑料粒子',ratio:0.377}, {type:'塑料碎片',ratio:0.063}, {type:'再生胶',ratio:0.288}, {type:'胶粉',ratio:0.173}] },
+    { id:'P38', name:'绍兴电子环保科技', province:'浙江', city:'绍兴', rating:4.5, wasteType:'综合型',
+      accepts:['电子废弃物', '废金属'], cap:629, load:365,
+      outputs:[{type:'再生铜',ratio:0.13}, {type:'贵金属精矿',ratio:0.026}, {type:'再生塑料粒子',ratio:0.183}, {type:'再生金属锭',ratio:0.561}] },
+    { id:'P39', name:'台州金属资源化利用', province:'浙江', city:'台州', rating:4.4, wasteType:'综合型',
+      accepts:['废金属', '电子废弃物'], cap:766, load:437,
+      outputs:[{type:'再生金属锭',ratio:0.561}, {type:'再生铜',ratio:0.13}, {type:'贵金属精矿',ratio:0.026}, {type:'再生塑料粒子',ratio:0.183}] },
+    { id:'P40', name:'杭州金属循环经济', province:'浙江', city:'杭州', rating:4.3, wasteType:'综合型',
+      accepts:['废金属', '电子废弃物'], cap:903, load:506,
+      outputs:[{type:'再生金属锭',ratio:0.561}, {type:'再生铜',ratio:0.13}, {type:'贵金属精矿',ratio:0.026}, {type:'再生塑料粒子',ratio:0.183}] },
+    { id:'P41', name:'宁波玻璃再生资源', province:'浙江', city:'宁波', rating:4.2,
+      accepts:['废玻璃'], cap:1040, load:572,
+      outputs:[{type:'玻璃熟料',ratio:0.9}] },
+    { id:'P42', name:'郑州塑料循环科技', province:'河南', city:'郑州', rating:4.9, wasteType:'综合型',
+      accepts:['废塑料', '废橡胶'], cap:1177, load:636,
+      outputs:[{type:'再生塑料粒子',ratio:0.377}, {type:'塑料碎片',ratio:0.063}, {type:'再生胶',ratio:0.288}, {type:'胶粉',ratio:0.173}] },
+    { id:'P43', name:'洛阳电子环保科技', province:'河南', city:'洛阳', rating:4.8, wasteType:'综合型',
+      accepts:['电子废弃物', '废金属'], cap:374, load:198,
+      outputs:[{type:'再生铜',ratio:0.13}, {type:'贵金属精矿',ratio:0.026}, {type:'再生塑料粒子',ratio:0.183}, {type:'再生金属锭',ratio:0.561}] },
+    { id:'P44', name:'郑州木业资源化利用', province:'河南', city:'郑州', rating:4.7, wasteType:'综合型',
+      accepts:['废木材', '废纸'], cap:511, load:266,
+      outputs:[{type:'再生板材',ratio:0.303}, {type:'生物质燃料',ratio:0.152}, {type:'再生纸浆',ratio:0.394}, {type:'纸板',ratio:0.051}] },
+    { id:'P45', name:'洛阳电子循环经济', province:'河南', city:'洛阳', rating:4.6, wasteType:'综合型',
+      accepts:['电子废弃物', '废金属'], cap:648, load:330,
+      outputs:[{type:'再生铜',ratio:0.13}, {type:'贵金属精矿',ratio:0.026}, {type:'再生塑料粒子',ratio:0.183}, {type:'再生金属锭',ratio:0.561}] },
+    { id:'P46', name:'郑州纸业再生资源', province:'河南', city:'郑州', rating:4.5, wasteType:'综合型',
+      accepts:['废纸', '废木材'], cap:785, load:392,
+      outputs:[{type:'再生纸浆',ratio:0.394}, {type:'纸板',ratio:0.051}, {type:'再生板材',ratio:0.303}, {type:'生物质燃料',ratio:0.152}] },
+    { id:'P47', name:'成都纺织循环科技', province:'四川', city:'成都', rating:4.4, wasteType:'综合型',
+      accepts:['废纺织品', '废塑料'], cap:922, load:452,
+      outputs:[{type:'再生纤维',ratio:0.349}, {type:'擦机布',ratio:0.106}, {type:'再生塑料粒子',ratio:0.381}, {type:'塑料碎片',ratio:0.064}] },
+    { id:'P48', name:'绵阳木业环保科技', province:'四川', city:'绵阳', rating:4.3, wasteType:'综合型',
+      accepts:['废木材', '废纸'], cap:1059, load:508,
+      outputs:[{type:'再生板材',ratio:0.303}, {type:'生物质燃料',ratio:0.152}, {type:'再生纸浆',ratio:0.394}, {type:'纸板',ratio:0.051}] },
+    { id:'P49', name:'成都纺织资源化利用', province:'四川', city:'成都', rating:4.2, wasteType:'综合型',
+      accepts:['废纺织品', '废塑料'], cap:1196, load:562,
+      outputs:[{type:'再生纤维',ratio:0.349}, {type:'擦机布',ratio:0.106}, {type:'再生塑料粒子',ratio:0.381}, {type:'塑料碎片',ratio:0.064}] },
+    { id:'P50', name:'绵阳锂电循环经济', province:'四川', city:'绵阳', rating:4.9, wasteType:'综合型',
+      accepts:['废旧锂电池', '电子废弃物'], cap:393, load:181,
+      outputs:[{type:'黑粉',ratio:0.303}, {type:'再生锂盐',ratio:0.091}, {type:'再生铜',ratio:0.265}, {type:'贵金属精矿',ratio:0.03}, {type:'再生塑料粒子',ratio:0.212}] },
+    { id:'P51', name:'成都电子再生资源', province:'四川', city:'成都', rating:4.8, wasteType:'综合型',
+      accepts:['电子废弃物', '废金属'], cap:530, load:238,
+      outputs:[{type:'再生铜',ratio:0.13}, {type:'贵金属精矿',ratio:0.026}, {type:'再生塑料粒子',ratio:0.183}, {type:'再生金属锭',ratio:0.561}] },
+    { id:'P52', name:'武汉玻璃循环科技', province:'湖北', city:'武汉', rating:4.7,
+      accepts:['废玻璃'], cap:667, load:293,
+      outputs:[{type:'玻璃熟料',ratio:0.9}] },
+    { id:'P53', name:'宜昌锂电环保科技', province:'湖北', city:'宜昌', rating:4.6, wasteType:'综合型',
+      accepts:['废旧锂电池', '电子废弃物'], cap:804, load:346,
+      outputs:[{type:'黑粉',ratio:0.303}, {type:'再生锂盐',ratio:0.091}, {type:'再生铜',ratio:0.265}, {type:'贵金属精矿',ratio:0.03}, {type:'再生塑料粒子',ratio:0.212}] },
+    { id:'P54', name:'襄阳锂电资源化利用', province:'湖北', city:'襄阳', rating:4.5, wasteType:'综合型',
+      accepts:['废旧锂电池', '电子废弃物'], cap:941, load:395,
+      outputs:[{type:'黑粉',ratio:0.303}, {type:'再生锂盐',ratio:0.091}, {type:'再生铜',ratio:0.265}, {type:'贵金属精矿',ratio:0.03}, {type:'再生塑料粒子',ratio:0.212}] },
+    { id:'P55', name:'武汉金属循环经济', province:'湖北', city:'武汉', rating:4.4, wasteType:'综合型',
+      accepts:['废金属', '电子废弃物'], cap:1078, load:442,
+      outputs:[{type:'再生金属锭',ratio:0.561}, {type:'再生铜',ratio:0.13}, {type:'贵金属精矿',ratio:0.026}, {type:'再生塑料粒子',ratio:0.183}] },
+    { id:'P56', name:'石家庄餐厨再生资源', province:'河北', city:'石家庄', rating:4.3,
+      accepts:['餐厨垃圾'], cap:275, load:110,
+      outputs:[{type:'工业油脂',ratio:0.218}, {type:'有机肥',ratio:0.682}] },
+    { id:'P57', name:'唐山纸业循环科技', province:'河北', city:'唐山', rating:4.2,
+      accepts:['废纸'], cap:412, load:161,
+      outputs:[{type:'再生纸浆',ratio:0.798}, {type:'纸板',ratio:0.102}] },
+    { id:'P58', name:'保定橡胶环保科技', province:'河北', city:'保定', rating:4.9,
+      accepts:['废橡胶'], cap:549, load:209,
+      outputs:[{type:'再生胶',ratio:0.562}, {type:'胶粉',ratio:0.337}] },
+    { id:'P59', name:'沈阳橡胶资源化利用', province:'辽宁', city:'沈阳', rating:4.8,
+      accepts:['废橡胶'], cap:686, load:254,
+      outputs:[{type:'再生胶',ratio:0.562}, {type:'胶粉',ratio:0.337}] },
+    { id:'P60', name:'大连锂电循环经济', province:'辽宁', city:'大连', rating:4.7,
+      accepts:['废旧锂电池'], cap:823, load:296,
+      outputs:[{type:'黑粉',ratio:0.537}, {type:'再生锂盐',ratio:0.161}, {type:'再生铜',ratio:0.201}] },
+    { id:'P61', name:'沈阳橡胶再生资源', province:'辽宁', city:'沈阳', rating:4.6,
+      accepts:['废橡胶'], cap:960, load:336,
+      outputs:[{type:'再生胶',ratio:0.562}, {type:'胶粉',ratio:0.337}] },
+    { id:'P62', name:'昆明餐厨循环科技', province:'云南', city:'昆明', rating:4.5,
+      accepts:['餐厨垃圾'], cap:1097, load:702,
+      outputs:[{type:'工业油脂',ratio:0.218}, {type:'有机肥',ratio:0.682}] },
+    { id:'P63', name:'曲靖金属环保科技', province:'云南', city:'曲靖', rating:4.4,
+      accepts:['废金属'], cap:294, load:185,
+      outputs:[{type:'再生金属锭',ratio:0.9}] },
+    { id:'P64', name:'昆明锂电资源化利用', province:'云南', city:'昆明', rating:4.3,
+      accepts:['废旧锂电池'], cap:431, load:267,
+      outputs:[{type:'黑粉',ratio:0.537}, {type:'再生锂盐',ratio:0.161}, {type:'再生铜',ratio:0.201}] },
+    { id:'P65', name:'西安木业循环经济', province:'陕西', city:'西安', rating:4.2,
+      accepts:['废木材'], cap:568, load:346,
+      outputs:[{type:'再生板材',ratio:0.6}, {type:'生物质燃料',ratio:0.3}] },
+    { id:'P66', name:'西安塑料再生资源', province:'陕西', city:'西安', rating:4.9,
+      accepts:['废塑料'], cap:705, load:423,
+      outputs:[{type:'再生塑料粒子',ratio:0.771}, {type:'塑料碎片',ratio:0.129}] },
+    { id:'P67', name:'西安锂电循环科技', province:'陕西', city:'西安', rating:4.8,
+      accepts:['废旧锂电池'], cap:842, load:497,
+      outputs:[{type:'黑粉',ratio:0.537}, {type:'再生锂盐',ratio:0.161}, {type:'再生铜',ratio:0.201}] },
+    { id:'P68', name:'合肥纸业环保科技', province:'安徽', city:'合肥', rating:4.7,
+      accepts:['废纸'], cap:979, load:568,
+      outputs:[{type:'再生纸浆',ratio:0.798}, {type:'纸板',ratio:0.102}] },
+    { id:'P69', name:'合肥锂电资源化利用', province:'安徽', city:'合肥', rating:4.6,
+      accepts:['废旧锂电池'], cap:1116, load:636,
+      outputs:[{type:'黑粉',ratio:0.537}, {type:'再生锂盐',ratio:0.161}, {type:'再生铜',ratio:0.201}] },
+    { id:'P70', name:'合肥电子循环经济', province:'安徽', city:'合肥', rating:4.5,
+      accepts:['电子废弃物'], cap:313, load:175,
+      outputs:[{type:'再生铜',ratio:0.346}, {type:'贵金属精矿',ratio:0.069}, {type:'再生塑料粒子',ratio:0.485}] },
+    { id:'P71', name:'合肥玻璃再生资源', province:'安徽', city:'合肥', rating:4.4,
+      accepts:['废玻璃'], cap:450, load:248,
+      outputs:[{type:'玻璃熟料',ratio:0.9}] },
+    { id:'P72', name:'南昌餐厨循环科技', province:'江西', city:'南昌', rating:4.3,
+      accepts:['餐厨垃圾'], cap:587, load:317,
+      outputs:[{type:'工业油脂',ratio:0.218}, {type:'有机肥',ratio:0.682}] },
+    { id:'P73', name:'宜春纺织环保科技', province:'江西', city:'宜春', rating:4.2,
+      accepts:['废纺织品'], cap:724, load:384,
+      outputs:[{type:'再生纤维',ratio:0.691}, {type:'擦机布',ratio:0.209}] },
+    { id:'P74', name:'南昌纺织资源化利用', province:'江西', city:'南昌', rating:4.9,
+      accepts:['废纺织品'], cap:861, load:448,
+      outputs:[{type:'再生纤维',ratio:0.691}, {type:'擦机布',ratio:0.209}] },
+    { id:'P75', name:'福州纸业循环经济', province:'福建', city:'福州', rating:4.8,
+      accepts:['废纸'], cap:998, load:509,
+      outputs:[{type:'再生纸浆',ratio:0.798}, {type:'纸板',ratio:0.102}] },
+    { id:'P76', name:'泉州纸业再生资源', province:'福建', city:'泉州', rating:4.7,
+      accepts:['废纸'], cap:1135, load:568,
+      outputs:[{type:'再生纸浆',ratio:0.798}, {type:'纸板',ratio:0.102}] },
+    { id:'P77', name:'福州锂电循环科技', province:'福建', city:'福州', rating:4.6,
+      accepts:['废旧锂电池'], cap:332, load:163,
+      outputs:[{type:'黑粉',ratio:0.537}, {type:'再生锂盐',ratio:0.161}, {type:'再生铜',ratio:0.201}] },
+    { id:'P78', name:'泉州橡胶环保科技', province:'福建', city:'泉州', rating:4.5,
+      accepts:['废橡胶'], cap:469, load:225,
+      outputs:[{type:'再生胶',ratio:0.562}, {type:'胶粉',ratio:0.337}] },
+    { id:'P79', name:'长沙纸业资源化利用', province:'湖南', city:'长沙', rating:4.4,
+      accepts:['废纸'], cap:606, load:285,
+      outputs:[{type:'再生纸浆',ratio:0.798}, {type:'纸板',ratio:0.102}] },
+    { id:'P80', name:'长沙橡胶循环经济', province:'湖南', city:'长沙', rating:4.3,
+      accepts:['废橡胶'], cap:743, load:342,
+      outputs:[{type:'再生胶',ratio:0.562}, {type:'胶粉',ratio:0.337}] },
+    { id:'P81', name:'长沙塑料再生资源', province:'湖南', city:'长沙', rating:4.2,
+      accepts:['废塑料'], cap:880, load:396,
+      outputs:[{type:'再生塑料粒子',ratio:0.771}, {type:'塑料碎片',ratio:0.129}] },
+    { id:'P82', name:'长沙锂电循环科技', province:'湖南', city:'长沙', rating:4.9,
+      accepts:['废旧锂电池'], cap:1017, load:447,
+      outputs:[{type:'黑粉',ratio:0.537}, {type:'再生锂盐',ratio:0.161}, {type:'再生铜',ratio:0.201}] },
+    { id:'P83', name:'重庆纺织环保科技', province:'重庆', city:'重庆', rating:4.8,
+      accepts:['废纺织品'], cap:1154, load:496,
+      outputs:[{type:'再生纤维',ratio:0.691}, {type:'擦机布',ratio:0.209}] },
+    { id:'P84', name:'重庆餐厨资源化利用', province:'重庆', city:'重庆', rating:4.7,
+      accepts:['餐厨垃圾'], cap:351, load:147,
+      outputs:[{type:'工业油脂',ratio:0.218}, {type:'有机肥',ratio:0.682}] },
+    { id:'P85', name:'重庆玻璃循环经济', province:'重庆', city:'重庆', rating:4.6,
+      accepts:['废玻璃'], cap:488, load:200,
+      outputs:[{type:'玻璃熟料',ratio:0.9}] },
+    { id:'P86', name:'乌鲁木齐餐厨再生资源', province:'新疆', city:'乌鲁木齐', rating:4.5,
+      accepts:['餐厨垃圾'], cap:625, load:250,
+      outputs:[{type:'工业油脂',ratio:0.218}, {type:'有机肥',ratio:0.682}] },
+    { id:'P87', name:'昌吉纺织循环科技', province:'新疆', city:'昌吉', rating:4.4,
+      accepts:['废纺织品'], cap:762, load:297,
+      outputs:[{type:'再生纤维',ratio:0.691}, {type:'擦机布',ratio:0.209}] },
+    { id:'P88', name:'南宁木业环保科技', province:'广西', city:'南宁', rating:4.3,
+      accepts:['废木材'], cap:899, load:342,
+      outputs:[{type:'再生板材',ratio:0.6}, {type:'生物质燃料',ratio:0.3}] },
+    { id:'P89', name:'柳州塑料资源化利用', province:'广西', city:'柳州', rating:4.2,
+      accepts:['废塑料'], cap:1036, load:383,
+      outputs:[{type:'再生塑料粒子',ratio:0.771}, {type:'塑料碎片',ratio:0.129}] },
+    { id:'P90', name:'哈尔滨塑料循环经济', province:'黑龙江', city:'哈尔滨', rating:4.9,
+      accepts:['废塑料'], cap:1173, load:422,
+      outputs:[{type:'再生塑料粒子',ratio:0.771}, {type:'塑料碎片',ratio:0.129}] },
+    { id:'P91', name:'贵阳玻璃再生资源', province:'贵州', city:'贵阳', rating:4.8,
+      accepts:['废玻璃'], cap:370, load:130,
+      outputs:[{type:'玻璃熟料',ratio:0.9}] },
+    { id:'P92', name:'六盘水餐厨循环科技', province:'贵州', city:'六盘水', rating:4.7,
+      accepts:['餐厨垃圾'], cap:507, load:324,
+      outputs:[{type:'工业油脂',ratio:0.218}, {type:'有机肥',ratio:0.682}] },
+    { id:'P93', name:'兰州玻璃环保科技', province:'甘肃', city:'兰州', rating:4.6,
+      accepts:['废玻璃'], cap:644, load:406,
+      outputs:[{type:'玻璃熟料',ratio:0.9}] },
+    { id:'P94', name:'长春纸业资源化利用', province:'吉林', city:'长春', rating:4.5,
+      accepts:['废纸'], cap:781, load:484,
+      outputs:[{type:'再生纸浆',ratio:0.798}, {type:'纸板',ratio:0.102}] },
+    { id:'P95', name:'银川餐厨循环经济', province:'宁夏', city:'银川', rating:4.4,
+      accepts:['餐厨垃圾'], cap:918, load:560,
+      outputs:[{type:'工业油脂',ratio:0.218}, {type:'有机肥',ratio:0.682}] },
+    { id:'P96', name:'北京纺织再生资源', province:'北京', city:'北京', rating:4.3,
+      accepts:['废纺织品'], cap:1055, load:633,
+      outputs:[{type:'再生纤维',ratio:0.691}, {type:'擦机布',ratio:0.209}] },
+    { id:'P97', name:'北京玻璃循环科技', province:'北京', city:'北京', rating:4.2,
+      accepts:['废玻璃'], cap:1192, load:703,
+      outputs:[{type:'玻璃熟料',ratio:0.9}] },
+    { id:'P98', name:'天津金属环保科技', province:'天津', city:'天津', rating:4.9,
+      accepts:['废金属'], cap:389, load:226,
+      outputs:[{type:'再生金属锭',ratio:0.9}] },
+    { id:'P99', name:'上海橡胶资源化利用', province:'上海', city:'上海', rating:4.8,
+      accepts:['废橡胶'], cap:526, load:300,
+      outputs:[{type:'再生胶',ratio:0.562}, {type:'胶粉',ratio:0.337}] },
+    { id:'P100', name:'上海餐厨循环经济', province:'上海', city:'上海', rating:4.7,
+      accepts:['餐厨垃圾'], cap:663, load:371,
+      outputs:[{type:'工业油脂',ratio:0.218}, {type:'有机肥',ratio:0.682}] },
   ],
   demands: [
     { id:'D1', company:'广州金发再生材料',   province:'广东', city:'广州', type:'再生塑料粒子', qty:600, price:8600 },
@@ -153,9 +453,36 @@ const SEED = {
     { id:'D22',company:'泉州再生纤维',       province:'福建', city:'泉州', type:'再生纤维',     qty:280, price:5300 },
     { id:'D23',company:'大连轮胎翻新',       province:'辽宁', city:'大连', type:'再生胶',       qty:300, price:3800 },
     { id:'D24',company:'徐州建材集团',       province:'江苏', city:'徐州', type:'玻璃熟料',     qty:300, price:780 },
-    { id:'D25',company:'深圳稀贵金属',       province:'广东', city:'深圳', type:'贵金属精矿',   qty:20,  price:180000 }
+    { id:'D25',company:'深圳稀贵金属',       province:'广东', city:'深圳', type:'贵金属精矿',   qty:20,  price:180000 },
+    /* ---- 湖北试点：本地再生品消纳 ---- */
+    { id:'D26',company:'武汉包装集团',       province:'湖北', city:'武汉', type:'再生纸浆',     qty:400, price:2420 },
+    { id:'D27',company:'武汉注塑科技',       province:'湖北', city:'武汉', type:'再生塑料粒子', qty:300, price:8700 },
+    { id:'D28',company:'武汉金属制品',       province:'湖北', city:'武汉', type:'再生金属锭',   qty:450, price:15700 },
+    { id:'D29',company:'宜昌建材集团',       province:'湖北', city:'宜昌', type:'玻璃熟料',     qty:220, price:790 },
+    { id:'D30',company:'宜昌塑编包装',       province:'湖北', city:'宜昌', type:'塑料碎片',     qty:100, price:2550 },
+    { id:'D31',company:'襄阳轮胎制造',       province:'湖北', city:'襄阳', type:'再生胶',       qty:240, price:3820 },
+    { id:'D32',company:'襄阳橡胶粉',         province:'湖北', city:'襄阳', type:'胶粉',         qty:180, price:1160 },
+    { id:'D33',company:'荆门新能源',         province:'湖北', city:'荆门', type:'黑粉',         qty:240, price:31800 },
+    { id:'D34',company:'荆门铜业',           province:'湖北', city:'荆门', type:'再生铜',       qty:120, price:61900 },
+    { id:'D35',company:'鄂州纺织科技',       province:'湖北', city:'鄂州', type:'再生纤维',     qty:300, price:5350 },
+    { id:'D36',company:'鄂州工装制造',       province:'湖北', city:'鄂州', type:'擦机布',       qty:180, price:1420 },
+    { id:'D37',company:'咸宁家居板材',       province:'湖北', city:'咸宁', type:'再生板材',     qty:260, price:1480 },
+    { id:'D38',company:'咸宁生物质能源',     province:'湖北', city:'咸宁', type:'生物质燃料',   qty:200, price:720 },
+    { id:'D39',company:'仙桃医疗卫材',       province:'湖北', city:'仙桃', type:'再生纤维',     qty:220, price:5280 },
+    { id:'D40',company:'孝感纸品包装',       province:'湖北', city:'孝感', type:'纸板',         qty:160, price:2120 },
+    { id:'D41',company:'宜昌纸业',           province:'湖北', city:'宜昌', type:'再生纸浆',     qty:260, price:2380 },
+    { id:'D42',company:'荆州玻璃制品',       province:'湖北', city:'荆州', type:'玻璃熟料',     qty:180, price:780 },
+    { id:'D43',company:'荆门锂盐新材料',     province:'湖北', city:'荆门', type:'再生锂盐',     qty:100, price:68000 },
+    { id:'D44',company:'宜昌生态农业',       province:'湖北', city:'宜昌', type:'有机肥',       qty:300, price:960 },
+    { id:'D45',company:'宜昌油脂化工',       province:'湖北', city:'宜昌', type:'工业油脂',     qty:100, price:5400 }
   ]
 };
+
+/* 湖北试点数据先入撮合池。
+   撮合是「按登记顺序逐条占用产能」的贪心算法：如果外省废物先登记，
+   会先占满湖北处置场，导致湖北本地废物反向外流（交叉运输）。
+   正式版应由全局优化器求解，这里用稳定的入池顺序规避演示中的顺序偏差。 */
+SEED.supplies.sort((a,b) => (b.province === '湖北' ? 1 : 0) - (a.province === '湖北' ? 1 : 0));
 
 let state = { supplies:[], processors:[], demands:[], matches:[], lastRun:null,
               threshold:0, crossFilter:'all', stats:null, flows:[], unmet:[] };
@@ -170,7 +497,7 @@ function clone(o){ return JSON.parse(JSON.stringify(o)); }
    都会重载脚本，state 随之清空。因此：
      · 三方登记（供给 / 加工 / 需求）写入 localStorage；
      · 任意页面加载时从 localStorage 恢复数据并重新求解撮合，
-       保证 6 个页面看到的是同一份数据。
+       保证 8 个页面看到的是同一份数据。
    ========================================================= */
 const PAGE   = document.body.dataset.page || 'overview';
 const LS_KEY = 'looplink.state.v1';
@@ -179,6 +506,8 @@ const PAGE_META = {
   overview:['平台总览','全国工业废物资源化撮合 · 供给 / 加工 / 需求 三端联动'],
   match:   ['智能撮合','全国范围按「品类 → 产能 → 收率 → 物流 → 需求」求解最优链路'],
   region:  ['区域联动','跨省调运流向、大区联动矩阵与省份供需台账'],
+  plants:  ['实际状况','湖北省持证处理厂 · 许可证 / 核准能力 / 成本与效率参考'],
+  china:   ['全国处理厂地图','按省份 / 城市查看 100 家演示处理厂的位置与信息'],
   supply:  ['供给方 · 废物登记','登记工业废物的品类、产生量、所在省份与期望处置价'],
   proc:    ['加工厂 · 处理能力','登记可接收品类、产能余量与再生品收率'],
   demand:  ['需求方 · 产品需求','登记对再生材料的需求量、品类与可接受价格']
@@ -193,6 +522,12 @@ const NAV = [
     ico:'<path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M16 3h3a2 2 0 0 1 2 2v3"/><path d="M8 21H5a2 2 0 0 1-2-2v-3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/><path d="M7 12h10"/><circle cx="12" cy="12" r="1.6"/>' },
   { page:'region', href:'region.html', label:'区域联动', short:'联动', badge:'badge-region',
     ico:'<circle cx="12" cy="5" r="2.2"/><circle cx="5" cy="19" r="2.2"/><circle cx="19" cy="19" r="2.2"/><path d="M12 7.4v3.2"/><path d="M10.3 11.7 6.4 16.7"/><path d="M13.7 11.7l3.9 5"/>' },
+  { group:'实际模块' },
+  { page:'plants', href:'plants.html', label:'实际状况', short:'实际', badge:'badge-plants',
+    ico:'<circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="8" stroke-dasharray="2 3"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2"/>' },
+  { group:'地图模块' },
+  { page:'china', href:'china.html', label:'全国地图', short:'全国', badge:'badge-china',
+    ico:'<path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z"/><path d="M9 3v15M15 6v15"/>' },
   { group:'三方登记' },
   { page:'supply', href:'supply.html', label:'供给方 · 废物', short:'供给', badge:'badge-supply',
     ico:'<path d="M3 9l9-5 9 5-9 5-9-5z"/><path d="M3 9v6l9 5 9-5V9"/>' },
@@ -202,7 +537,7 @@ const NAV = [
     ico:'<path d="M6 2h9l4 4v16H6z"/><path d="M15 2v4h4"/><path d="M9 12h7"/><path d="M9 16h5"/>' }
 ];
 
-/* 注入公共外壳：侧栏 + 顶栏 + 移动端导航（6 个页面共用同一份定义） */
+/* 注入公共外壳：侧栏 + 顶栏 + 移动端导航（8 个页面共用同一份定义） */
 function buildShell(){
   const meta = PAGE_META[PAGE] || PAGE_META.overview;
 
@@ -231,8 +566,8 @@ function buildShell(){
            </a>`).join('')}
       <div class="side-foot">
         <div><span class="dot-live"></span>撮合引擎运行中</div>
-        <div style="margin-top:4px">覆盖全国 12 省 · 33 市</div>
-        <div style="margin-top:4px">演示数据 · 每日 06:00 同步</div>
+        <div style="margin-top:4px" id="side-coverage">覆盖全国 12 省 · 33 市</div>
+        <div style="margin-top:4px">演示系统 · 地图数据标注来源</div>
       </div>`;
   }
 
@@ -259,29 +594,129 @@ function buildShell(){
       .join('');
   }
 
+  /* 提示条插槽：放在正文上方、Topbar 下方，跨 8 个页面共用 */
+  const content = $('.main > .content');
+  if (content && content.parentNode && !$('#app-notice')){
+    const notice = document.createElement('div');
+    notice.id = 'app-notice';
+    notice.className = 'app-notice';
+    notice.setAttribute('role', 'status');
+    notice.hidden = true;
+    content.parentNode.insertBefore(notice, content);
+  }
+
   document.title = '循链 LoopLink · ' + meta[0];
 }
 
 /* ---------- localStorage 持久化 ---------- */
+let storageBroken = false;
+
+/* 把外部数据（localStorage 可能被手改 / 旧版本残留 / 写到一半）收敛成可渲染结构。
+   坏记录直接剔除，而不是让 computeMatches 或渲染层在运行时抛错、把整个页面打空。 */
+function sanitizeState(raw){
+  const txt = v => String(v == null ? '' : v).trim();
+  const num = (v, d) => { const n = Number(v); return Number.isFinite(n) ? n : d; };
+  const seen = new Set();
+  let dropped = 0, autoId = 0, maxSeq = 1000;
+
+  const list = (v) => {
+    if (Array.isArray(v)) return v;
+    if (v != null) dropped++;
+    return [];
+  };
+  const itemId = (v, prefix) => {
+    let id = txt(v);
+    if (!/^[A-Za-z0-9_-]{1,32}$/.test(id) || seen.has(id)) {
+      do { id = prefix + 'R' + (++autoId); } while (seen.has(id));
+    }
+    seen.add(id);
+    const m = id.match(/(\d+)$/);
+    if (m) maxSeq = Math.max(maxSeq, +m[1]);
+    return id;
+  };
+
+  const supplies = [];
+  list(raw.supplies).forEach(s => {
+    if (!s || typeof s !== 'object'){ dropped++; return; }
+    const company = txt(s.company), type = txt(s.type), province = txt(s.province), city = txt(s.city);
+    const qty = num(s.qty, NaN);
+    if (!company || !WASTE[type] || !PROVINCE_REGION[province] || !city || !(qty > 0)){ dropped++; return; }
+    supplies.push({ id:itemId(s.id, 'S'), company, type, province, city, qty,
+      price: Math.max(0, num(s.price, 0)) });
+  });
+
+  const processors = [];
+  list(raw.processors).forEach(p => {
+    if (!p || typeof p !== 'object'){ dropped++; return; }
+    const name = txt(p.name), province = txt(p.province), city = txt(p.city);
+    const cap = num(p.cap, NaN);
+    if (!name || !PROVINCE_REGION[province] || !city || !(cap > 0)){ dropped++; return; }
+    const accepts = [...new Set(list(p.accepts).map(txt).filter(t => WASTE[t]))];
+    const outputs = list(p.outputs).map(o => o && {
+      type: txt(o.type), ratio: Math.min(1, Math.max(0, num(o.ratio, 0)))
+    }).filter(o => o && o.type && o.ratio > 0);
+    processors.push({
+      id:itemId(p.id, 'P'), name, province, city,
+      rating: Math.min(5, Math.max(0, num(p.rating, 4.5))),
+      accepts, cap, load: Math.min(Math.max(0, num(p.load, 0)), cap), outputs,
+      wasteType: (p.wasteType === '综合型' || accepts.length > 1) ? '综合型' : ''
+    });
+  });
+
+  const demands = [];
+  list(raw.demands).forEach(d => {
+    if (!d || typeof d !== 'object'){ dropped++; return; }
+    const company = txt(d.company), type = txt(d.type), province = txt(d.province), city = txt(d.city);
+    const qty = num(d.qty, NaN);
+    if (!company || !type || !PROVINCE_REGION[province] || !city || !(qty > 0)){ dropped++; return; }
+    demands.push({ id:itemId(d.id, 'D'), company, type, province, city, qty,
+      price: Math.max(0, num(d.price, 0)) });
+  });
+
+  return { supplies, processors, demands, dropped, maxSeq };
+}
+
 function saveState(){
   try{
     localStorage.setItem(LS_KEY, JSON.stringify({
       supplies: state.supplies, processors: state.processors, demands: state.demands, seq
     }));
-  }catch(e){ /* 隐私模式等场景静默降级为单页内内存态 */ }
+    storageBroken = false;
+    return true;
+  }catch(e){
+    storageBroken = true;   // 隐私模式 / 配额满：静默降级为页内内存态
+    return false;
+  }
 }
+
+/* 返回 { loaded, dropped, corrupted }，绝不抛错。 */
 function loadState(){
   try{
     const raw = localStorage.getItem(LS_KEY);
-    if (!raw) return false;
+    if (!raw) return { loaded:false };
     const o = JSON.parse(raw);
-    if (!o || !Array.isArray(o.supplies) || !Array.isArray(o.processors) || !Array.isArray(o.demands)) return false;
-    state.supplies   = o.supplies;
-    state.processors = o.processors;
-    state.demands    = o.demands;
-    seq = o.seq || 1000;
-    return true;
-  }catch(e){ return false; }
+    if (!o || typeof o !== 'object' || Array.isArray(o)) throw new Error('状态不是对象');
+    const clean = sanitizeState(o);
+    const hadRecords = ['supplies','processors','demands']
+      .some(k => Array.isArray(o[k]) && o[k].length > 0);
+    state.supplies   = clean.supplies;
+    state.processors = clean.processors;
+    state.demands    = clean.demands;
+    seq = Math.max(1000, clean.maxSeq);
+    const anyKept = clean.supplies.length || clean.processors.length || clean.demands.length;
+    /* 只有「部分记录被修复」时才写回；全部记录都不可用时保留原始数据，
+       等用户在提示条里确认后再重置，避免悄悄丢掉还能人工抢救的数据。 */
+    if (clean.dropped && anyKept) saveState();
+    return {
+      loaded: true,
+      dropped: clean.dropped,
+      corrupted: hadRecords &&
+        !clean.supplies.length && !clean.processors.length && !clean.demands.length
+    };
+  }catch(e){
+    console.warn('[LoopLink] 本地数据读取失败：', e);
+    return { loaded:false, corrupted:true };
+  }
 }
 function seedState(){
   state.supplies   = clone(SEED.supplies);
@@ -298,17 +733,40 @@ function updateBadges(){
   set('badge-proc',   state.processors.length);
   set('badge-demand', state.demands.length);
   set('badge-region', state.stats ? (state.stats.provinceCount || 0) : 0);
+  set('badge-plants', 12);
+  set('badge-china', 100);
+  const cov = document.getElementById('side-coverage');
+  if (cov && state.stats) cov.textContent = `覆盖全国 ${state.stats.provinceCount || 0} 省 · ${state.stats.cityCount || 0} 市`;
 }
 
-/* 渲染全部视图（各 render 内部自带「本页无该容器则跳过」守卫） */
+/* 渲染全部视图（各 render 内部自带「本页无该容器则跳过」守卫）。
+   每个区块独立 try/catch：某个面板因为脏数据渲染失败时，
+   其余面板和导航仍然可用，不会出现整页空白。 */
 function renderAll(){
   updateBadges();
-  renderOverview();
-  renderSupplyView();
-  renderProcView();
-  renderDemandView();
-  renderMatchView();
-  renderRegionView();
+  const jobs = [
+    ['平台总览', renderOverview],
+    ['供给方',   renderSupplyView],
+    ['加工厂',   renderProcView],
+    ['需求方',   renderDemandView],
+    ['智能撮合', renderMatchView],
+    ['区域联动', renderRegionView]
+  ];
+  if (typeof renderPlantMapView === 'function') jobs.push(['实际状况', renderPlantMapView]);
+  if (typeof renderChinaMapView === 'function') jobs.push(['全国地图', renderChinaMapView]);
+  const failed = [];
+  jobs.forEach(([name, fn]) => {
+    try{ fn(); }
+    catch(err){
+      failed.push(name);
+      console.error(`[LoopLink] 「${name}」区块渲染失败：`, err);
+    }
+  });
+  if (failed.length){
+    showNotice(`「${failed.join('、')}」区块渲染失败，其他区块仍可正常使用。可尝试重置演示数据。`,
+      { action:'重置演示数据', onAction: resetToSeed });
+  }
+  return failed;
 }
 
 /* =========================================================
@@ -317,15 +775,46 @@ function renderAll(){
 const $  = s => document.querySelector(s);
 const $$ = s => Array.from(document.querySelectorAll(s));
 const esc = s => String(s==null?'':s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const fmt = (n,d=0) => Number(n).toLocaleString('zh-CN',{minimumFractionDigits:d,maximumFractionDigits:d});
-const pct = n => (n*100).toFixed(0)+'%';
+/* 数字格式化：NaN / Infinity 一律显示「—」，避免脏数据把 NaN 渲染到界面上 */
+const fmt = (n,d=0) => {
+  const x = Number(n);
+  return Number.isFinite(x) ? x.toLocaleString('zh-CN',{minimumFractionDigits:d,maximumFractionDigits:d}) : '—';
+};
+const pct = n => {
+  const x = Number(n);
+  return Number.isFinite(x) ? (x*100).toFixed(0)+'%' : '—';
+};
+const setText = (sel, v) => { const el = typeof sel === 'string' ? $(sel) : sel; if (el) el.textContent = v; };
+const toNum = (v, d) => { const n = Number(v); return Number.isFinite(n) ? n : d; };
 
 function toast(msg, isErr){
   const t = $('#toast');
+  if (!t) return;
   t.textContent = msg;
   t.className = 'show' + (isErr ? ' err' : '');
   clearTimeout(t._t);
   t._t = setTimeout(()=>{ t.className=''; }, 2400);
+}
+
+/* 顶部提示条：用于「数据被修复 / 回退」这类需要让用户知道、但不该中断操作的情况 */
+function showNotice(msg, opts){
+  const el = $('#app-notice');
+  if (!el) return;
+  const o = opts || {};
+  el.hidden = false;
+  el.innerHTML = `<span class="an-dot" aria-hidden="true"></span>
+    <div class="an-text">${esc(msg)}</div>
+    ${o.action ? `<button type="button" class="an-btn" id="notice-action">${esc(o.action)}</button>` : ''}
+    <button type="button" class="an-close" id="notice-close" aria-label="关闭提示">×</button>`;
+  const close = ()=>{ el.hidden = true; el.innerHTML = ''; };
+  const closeBtn = $('#notice-close');
+  if (closeBtn) closeBtn.addEventListener('click', close);
+  const actionBtn = $('#notice-action');
+  if (actionBtn && o.onAction) actionBtn.addEventListener('click', ()=>{
+    try{ o.onAction(); }
+    catch(err){ console.error('[LoopLink] 提示条操作失败', err); toast('操作失败，请刷新页面重试', 'err'); }
+    close();
+  });
 }
 
 /* ---------- 地理与物流成本模型 ---------- */
@@ -593,7 +1082,7 @@ function renderOverview(){
       <div class="kpi-foot">${k.foot}</div>
     </div>`).join('');
 
-  $('#badge-region').textContent = (st.provinceCount||0);
+  setText('#badge-region', st.provinceCount||0);
 
   renderRegionChart();
   renderCrossFlows();
@@ -793,8 +1282,8 @@ function renderSupplyView(){
       <span class="num" style="font-weight:700">${fmt(total)} 吨/月</span>
     </div>` : `<div class="empty" style="padding:24px 0">暂无登记</div>`;
 
-  $('#supply-count').textContent = `${state.supplies.length} 条记录`;
-  $('#badge-supply').textContent = state.supplies.length;
+  setText('#supply-count', `${state.supplies.length} 条记录`);
+  setText('#badge-supply', state.supplies.length);
 
   $('#tbody-supply').innerHTML = state.supplies.map(s=>{
     const cp    = state.processors.filter(p=>p.accepts.includes(s.type));
@@ -862,7 +1351,7 @@ function renderProcView(){
         </div>
       </div>`).join('') || `<div class="empty" style="padding:20px 0">暂无</div>`}`;
 
-  $('#badge-proc').textContent = state.processors.length;
+  setText('#badge-proc', state.processors.length);
 
   $('#proc-cards').innerHTML = state.processors.map(p=>{
     const free = Math.max(0, p.cap - p.load);
@@ -883,6 +1372,7 @@ function renderProcView(){
         <button class="btn btn-ghost btn-sm" onclick="delProc('${p.id}')">移除</button>
       </div>
       <div style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:10px">
+        ${p.wasteType ? `<span class="tag tag-green">${esc(p.wasteType)}</span>` : ''}
         ${p.accepts.map(t=>`<span class="tag tag-soft"><i style="background:${WASTE[t]?.color||'#999'}"></i>${t}</span>`).join('')}
       </div>
       <div style="display:flex;align-items:center;gap:10px;margin-bottom:6px">
@@ -914,7 +1404,7 @@ function renderDemandView(){
   const total = state.demands.reduce((a,d)=>a+d.qty,0) || 1;
   const rows = state.demands.map(d=>{
     const got = state.usedDem[d.id] || 0;
-    return { d, got, rate: Math.min(1, got/d.qty) };
+    return { d, got, rate: d.qty > 0 ? Math.min(1, got/d.qty) : 0 };
   }).sort((a,b)=>a.rate-b.rate);
 
   const satisfied = rows.reduce((a,r)=>a+r.got,0);
@@ -945,8 +1435,8 @@ function renderDemandView(){
         </div>
       </div>`).join('')}`;
 
-  $('#demand-count').textContent = `${state.demands.length} 条记录`;
-  $('#badge-demand').textContent = state.demands.length;
+  setText('#demand-count', `${state.demands.length} 条记录`);
+  setText('#badge-demand', state.demands.length);
 
   const srcOf = {};
   state.matches.forEach(m=>m.legs.forEach(l=>l.allocs.forEach(a=>{
@@ -991,7 +1481,7 @@ function renderDemandView(){
 function renderMatchView(){
   if (!$('#match-list')) return;
   const st = state.matches;
-  $('#badge-match').textContent = st.length;
+  setText('#badge-match', st.length);
 
   const totalSupply = state.supplies.reduce((a,s)=>a+s.qty,0);
   const matchedQty  = st.reduce((a,m)=>a+m.matchedQty,0);
@@ -1001,9 +1491,9 @@ function renderMatchView(){
   const closed      = st.filter(m=>m.status==='closed').length;
   const partial     = st.filter(m=>m.status==='partial').length;
 
-  $('#match-time').textContent = state.lastRun
+  setText('#match-time', state.lastRun
     ? '上次运行：' + state.lastRun.toLocaleString('zh-CN',{hour12:false}).replace(/\//g,'-')
-    : '尚未运行';
+    : '尚未运行');
 
   const S = state.stats || {};
   $('#match-summary').innerHTML = `
@@ -1034,9 +1524,9 @@ function renderMatchView(){
   let list = st.filter(m=>m.score >= state.threshold);
   if (state.crossFilter === 'cross')      list = list.filter(m=>m.legs.some(l=>l.cross));
   else if (state.crossFilter === 'same')  list = list.filter(m=>m.legs.some(l=>!l.cross));
-  $('#chip-total').textContent = `共 ${list.length} 条链路`;
-  $('#chip-ok').textContent = `已闭环 ${closed}`;
-  $('#chip-part').textContent = `部分匹配 ${partial}`;
+  setText('#chip-total', `共 ${list.length} 条链路`);
+  setText('#chip-ok', `已闭环 ${closed}`);
+  setText('#chip-part', `部分匹配 ${partial}`);
 
   if (!list.length){
     $('#match-list').innerHTML = `<div class="empty">
@@ -1055,7 +1545,7 @@ function renderMatchView(){
     const statusTag = m.status==='closed'
       ? '<span class="tag tag-green">链路闭环</span>'
       : m.status==='partial'
-        ? `<span class="tag tag-amber">部分匹配 ${pct(m.matchedQty/s.qty)}</span>`
+        ? `<span class="tag tag-amber">部分匹配 ${pct(s.qty > 0 ? m.matchedQty/s.qty : 0)}</span>`
         : '<span class="tag tag-red">匹配失败</span>';
 
     const legs = m.legs.map(l=>{
@@ -1353,10 +1843,20 @@ function bindForms(){
   if (fsSupply) fsSupply.addEventListener('submit', e=>{
     e.preventDefault();
     const f = new FormData(e.target);
+    const company  = String(f.get('company') || '').trim();
+    const city     = String(f.get('city') || '').trim();
+    const type     = String(f.get('type') || '');
+    const province = String(f.get('province') || '');
+    const qty      = toNum(f.get('qty'), NaN);
+    if (!company || !city){ toast('请填写企业名称与所在城市', 'err'); return; }
+    if (!WASTE[type]){ toast('请选择废物类型', 'err'); return; }
+    if (!PROVINCE_REGION[province]){ toast('请选择所在省份', 'err'); return; }
+    if (!(qty > 0)){ toast('月产出量需为大于 0 的数字', 'err'); return; }
+
     state.supplies.push({
-      id:'S'+(++seq), company:f.get('company').trim(), type:f.get('type'),
-      qty:+f.get('qty'), price:+(f.get('price')||0),
-      province:f.get('province'), city:f.get('city').trim()
+      id:'S'+(++seq), company, type, qty,
+      price: Math.max(0, toNum(f.get('price'), 0)),
+      province, city
     });
     e.target.reset();
     saveState();
@@ -1370,22 +1870,37 @@ function bindForms(){
   if (fsProc) fsProc.addEventListener('submit', e=>{
     e.preventDefault();
     const f = new FormData(e.target);
+    const name     = String(f.get('name') || '').trim();
+    const city     = String(f.get('city') || '').trim();
+    const province = String(f.get('province') || '');
+    const cap      = toNum(f.get('cap'), NaN);
+    if (!name || !city){ toast('请填写工厂名称与所在城市', 'err'); return; }
+    if (!PROVINCE_REGION[province]){ toast('请选择所在省份', 'err'); return; }
+    if (!(cap > 0)){ toast('月处理能力需为大于 0 的数字', 'err'); return; }
+
     const accepts = $$('#chk-accepts input:checked').map(i=>i.value);
     if (!accepts.length){ toast('请至少选择一种可接收废物类型','err'); return; }
-    const outputs = $$('#outs-box .out-row').map(r=>({
-      type: r.querySelector('.o-name').value.trim(),
-      ratio: parseFloat(r.querySelector('.o-ratio').value)
-    })).filter(o=>o.type && !isNaN(o.ratio) && o.ratio>0);
+    const outputs = $$('#outs-box .out-row').map(r=>{
+      const nameEl = r.querySelector('.o-name');
+      const ratioEl = r.querySelector('.o-ratio');
+      return {
+        type: nameEl ? nameEl.value.trim() : '',
+        ratio: Math.min(1, Math.max(0, toNum(ratioEl && ratioEl.value, 0)))
+      };
+    }).filter(o=>o.type && o.ratio > 0);
     if (!outputs.length){ toast('请至少填写一项产出物与收率','err'); return; }
-    const cap = +f.get('cap'), load = +(f.get('load')||0);
+
+    const load = Math.min(Math.max(0, toNum(f.get('load'), 0)), cap);
     state.processors.push({
-      id:'P'+(++seq), name:f.get('name').trim(),
-      province:f.get('province'), city:f.get('city').trim(),
-      rating:4.5, accepts, cap, load: Math.min(load,cap), outputs
+      id:'P'+(++seq), name, province, city, rating:4.5, accepts, cap, load, outputs
     });
     e.target.reset();
-    $$('#chk-accepts .chk').forEach(el=>{ el.classList.remove('on'); el.querySelector('input').checked=false; });
-    $('#outs-box').innerHTML=''; addOutRow(); addOutRow();
+    $$('#chk-accepts .chk').forEach(el=>{
+      el.classList.remove('on');
+      const i = el.querySelector('input'); if (i) i.checked = false;
+    });
+    const ob = $('#outs-box');
+    if (ob){ ob.innerHTML=''; addOutRow(); addOutRow(); }
     saveState();
     buildStaticOptions();
     toast('加工能力登记成功');
@@ -1397,10 +1912,19 @@ function bindForms(){
   if (fsDemand) fsDemand.addEventListener('submit', e=>{
     e.preventDefault();
     const f = new FormData(e.target);
+    const company  = String(f.get('company') || '').trim();
+    const type     = String(f.get('type') || '').trim();
+    const city     = String(f.get('city') || '').trim();
+    const province = String(f.get('province') || '');
+    const qty      = toNum(f.get('qty'), NaN);
+    if (!company || !type || !city){ toast('请填写企业名称、产品类型与所在城市', 'err'); return; }
+    if (!PROVINCE_REGION[province]){ toast('请选择所在省份', 'err'); return; }
+    if (!(qty > 0)){ toast('月需求量需为大于 0 的数字', 'err'); return; }
+
     state.demands.push({
-      id:'D'+(++seq), company:f.get('company').trim(), type:f.get('type').trim(),
-      qty:+f.get('qty'), price:+(f.get('price')||0),
-      province:f.get('province'), city:f.get('city').trim()
+      id:'D'+(++seq), company, type, qty,
+      price: Math.max(0, toNum(f.get('price'), 0)),
+      province, city
     });
     e.target.reset();
     saveState();
@@ -1424,21 +1948,14 @@ function bindActions(){
   const btnReset = $('#btn-reset');
   if (btnReset) btnReset.addEventListener('click', ()=>{
     if (!confirm('将清空所有新增登记，恢复初始演示数据，确定吗？')) return;
-    seedState();
-    try{ localStorage.removeItem(LS_KEY); }catch(e){}
-    saveState();
-    const ob = $('#outs-box');
-    if (ob){ ob.innerHTML=''; addOutRow(); addOutRow(); }
-    $$('#chk-accepts .chk').forEach(el=>{ el.classList.remove('on'); el.querySelector('input').checked=false; });
-    buildStaticOptions();
-    runMatch(true);
-    toast('已恢复初始演示数据');
+    try{ resetToSeed(); }
+    catch(err){ console.error('[LoopLink] 重置失败', err); toast('重置失败，请刷新页面重试','err'); }
   });
 
   const range = $('#score-range');
   if (range) range.addEventListener('input', e=>{
     state.threshold = +e.target.value;
-    $('#score-val').textContent = state.threshold;
+    setText('#score-val', state.threshold);
     renderMatchView();
   });
 
@@ -1454,18 +1971,73 @@ function bindActions(){
   });
 }
 
-function runMatch(silent){
-  const go = ()=>{
+/* ---------- 撮合运行态：加载遮罩 / 防重入 / 错误兜底 ---------- */
+let matchTimer = 0;
+let matching = false;
+let errorNoticeAt = 0;
+
+function setMatchBusy(on){
+  matching = !!on;
+  document.documentElement.classList.toggle('is-matching', matching);
+  const btn = $('#btn-run');
+  if (btn){
+    btn.disabled = matching;
+    if (matching) btn.setAttribute('aria-busy', 'true');
+    else btn.removeAttribute('aria-busy');
+  }
+}
+function showLoading(txt){
+  const ov = $('#loading');
+  if (!ov) return;
+  if (txt) setText('#loading-txt', txt);
+  ov.classList.add('show');
+  ov.setAttribute('aria-hidden', 'false');
+}
+function hideLoading(){
+  const ov = $('#loading');
+  if (!ov) return;
+  ov.classList.remove('show');
+  ov.setAttribute('aria-hidden', 'true');
+}
+
+function resetToSeed(){
+  seedState();
+  try{ localStorage.removeItem(LS_KEY); }catch(e){}
+  saveState();
+  const ob = $('#outs-box');
+  if (ob){ ob.innerHTML=''; addOutRow('再生纸浆','0.82'); addOutRow('纸板','0.10'); }
+  $$('#chk-accepts .chk').forEach(el=>{
+    el.classList.remove('on');
+    const i = el.querySelector('input'); if (i) i.checked = false;
+  });
+  buildStaticOptions();
+  computeMatches();
+  renderAll();
+  toast('已恢复初始演示数据');
+}
+
+function executeMatch(showToast){
+  try{
     computeMatches();
     renderAll();
-    if (!silent) toast(`撮合完成：${state.matches.length} 条链路 · 跨省 ${state.stats.crossLegs} 条`);
-  };
-  if (silent) { go(); return; }
-  $('#loading').classList.add('show');
-  $('#loading-txt').textContent = '正在全国范围内求解最优撮合链路…';
-  setTimeout(()=>{
-    $('#loading').classList.remove('show');
-    go();
+    if (showToast) toast(`撮合完成：${state.matches.length} 条链路 · 跨省 ${state.stats.crossLegs} 条`);
+    return true;
+  }catch(err){
+    console.error('[LoopLink] 撮合失败', err);
+    toast('撮合出错，已保留上一次结果', 'err');
+    return false;
+  }
+}
+
+function runMatch(silent){
+  if (silent){ executeMatch(false); return; }   // 表单提交后的就地重算
+  if (matching) return;                          // 遮罩期间不重复触发
+  setMatchBusy(true);
+  showLoading('正在全国范围内求解最优撮合链路…');
+  clearTimeout(matchTimer);
+  matchTimer = setTimeout(()=>{
+    try{ executeMatch(true); }
+    finally{ setMatchBusy(false); hideLoading(); }
   }, 620);
 }
 
@@ -1528,22 +2100,122 @@ function exportPlan(){
 /* =========================================================
    10. 启动
    ========================================================= */
-function init(){
-  buildShell();                       // 注入侧栏 / 顶栏 / 移动端导航
-
-  if (!loadState()) seedState();      // 优先恢复本地数据，否则用种子数据
-
-  buildStaticOptions();
-
-  const ob = $('#outs-box');
-  if (ob){ ob.innerHTML=''; addOutRow('再生纸浆', '0.82'); addOutRow('纸板', '0.10'); }
-
-  bindForms();
-  bindActions();
-
-  // 每次进入页面都重新求解撮合，保证 6 个页面读到同一份结果
-  computeMatches();
-  renderAll();
+/* 全局异常网：任何未捕获错误都不应该把加载遮罩永远留在屏幕上 */
+function installErrorNet(){
+  const handle = (label, err) => {
+    console.error(`[LoopLink] ${label}`, err);
+    hideLoading();
+    setMatchBusy(false);
+    const now = Date.now();
+    if (now - errorNoticeAt > 1500){
+      errorNoticeAt = now;
+      toast('页面出现异常，界面已自动恢复', 'err');
+    }
+  };
+  window.addEventListener('error', e => handle('未捕获异常', e.error || e.message));
+  window.addEventListener('unhandledrejection', e => handle('未处理的 Promise 拒绝', e.reason));
 }
 
-init();
+/* 最后的兜底：连种子数据都渲染不出来时，给一张可操作的错误卡，而不是空白页 */
+function showBootError(err){
+  console.error('[LoopLink] 界面初始化失败', err);
+  hideLoading();
+  setMatchBusy(false);
+  const content = $('#content') || document.querySelector('.content');
+  if (!content) return;
+  content.innerHTML = `<div class="card boot-error">
+    <div class="boot-error-ico" aria-hidden="true">!</div>
+    <div class="boot-error-title">界面加载失败</div>
+    <div class="boot-error-text">本地数据可能已损坏，自动恢复也未成功。可以清除本地数据后重新载入。</div>
+    <div class="boot-error-actions">
+      <button class="btn btn-ghost" id="boot-reload">重新载入</button>
+      <button class="btn btn-primary" id="boot-reset">清除数据并恢复演示</button>
+    </div>
+  </div>`;
+  const reload = $('#boot-reload');
+  if (reload) reload.addEventListener('click', ()=>location.reload());
+  const reset = $('#boot-reset');
+  if (reset) reset.addEventListener('click', ()=>{
+    try{ localStorage.removeItem(LS_KEY); }catch(e){}
+    location.reload();
+  });
+}
+
+/* 多标签页：另一页登记 / 重置后，本页自动同步，避免看到过期界面 */
+function bindStorageSync(){
+  window.addEventListener('storage', e => {
+    if (e.key !== LS_KEY) return;
+    try{
+      const res = loadState();
+      if (!res.loaded) return;
+      computeMatches();
+      renderAll();
+      toast('已同步其他标签页的数据更新');
+    }catch(err){
+      console.warn('[LoopLink] 跨标签页同步失败：', err);
+    }
+  });
+}
+
+function init(){
+  installErrorNet();
+
+  try{ buildShell(); }                 // 注入侧栏 / 顶栏 / 移动端导航 / 提示条
+  catch(err){ showBootError(err); return; }
+
+  let loaded = { loaded:false };
+  try{ loaded = loadState() || loaded; }
+  catch(err){ console.warn('[LoopLink] 读取本地数据失败：', err); loaded = { loaded:false, corrupted:true }; }
+
+  let bootNotice = '';
+  if (!loaded.loaded){
+    seedState();
+    if (loaded.corrupted) bootNotice = '本地数据已损坏，无法安全读取，本次已回退到演示数据。';
+  }else if (loaded.corrupted){
+    seedState();
+    bootNotice = '本地数据中没有可用记录，已回退到演示数据。';
+  }else if (loaded.dropped){
+    bootNotice = `已忽略 ${loaded.dropped} 条无法识别的本地记录，其余数据正常加载。`;
+  }
+
+  // 交互绑定只做一次；后续重算 / 重置不再重复挂监听
+  try{
+    buildStaticOptions();
+    const ob = $('#outs-box');
+    if (ob){ ob.innerHTML=''; addOutRow('再生纸浆', '0.82'); addOutRow('纸板', '0.10'); }
+    bindForms();
+    bindActions();
+    if (typeof bindPlantMapActions === 'function') bindPlantMapActions();
+    if (typeof bindChinaMapActions === 'function') bindChinaMapActions();
+  }catch(err){
+    showBootError(err);
+    return;
+  }
+
+  // 每次进入页面都重新求解撮合，保证 8 个页面读到同一份结果
+  try{
+    computeMatches();
+    renderAll();
+  }catch(err){
+    console.error('[LoopLink] 首次撮合 / 渲染失败，尝试回退演示数据', err);
+    try{
+      seedState();
+      buildStaticOptions();
+      computeMatches();
+      renderAll();
+      bootNotice = '数据加载异常，已自动回退到演示数据。';
+    }catch(fatal){
+      showBootError(fatal);
+      return;
+    }
+  }
+
+  bindStorageSync();
+
+  if (bootNotice){
+    showNotice(bootNotice, { action:'重置演示数据', onAction: resetToSeed });
+  }
+}
+
+try{ init(); }
+catch(err){ showBootError(err); }

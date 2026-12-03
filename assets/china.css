@@ -1,0 +1,224 @@
+/* =========================================================
+   全国处理厂地图：全国省份 → 省级城市 → 处理厂圆点
+   ========================================================= */
+.cm-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:18px}
+.cm-kpi{padding:16px 18px}
+.cm-kpi .kpi-val{font-size:25px}
+.cm-kpi .kpi-val small{font-size:11px;margin-left:3px}
+.cm-kpi .kpi-foot{font-size:10px;line-height:1.55}
+
+.cm-layout{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:18px;align-items:start}
+.cm-map-card{padding:0;overflow:hidden}
+.cm-head{padding:15px 18px 13px;align-items:center;gap:14px;flex-wrap:wrap}
+.cm-head .card-title{font-size:15px;gap:9px;flex-wrap:wrap}
+.cm-crumb{font-size:10px;color:var(--muted);font-weight:500;margin-left:2px}
+.cm-tools{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.cm-filter{display:flex;align-items:center;gap:6px;border:1px solid #d5e7dd;background:#fff;
+  border-radius:7px;padding:3px 8px;height:30px}
+.cm-filter span{font-size:9px;font-weight:700;color:#7b9288;white-space:nowrap;letter-spacing:.3px}
+.cm-filter select{border:0;background:transparent;font:inherit;font-size:10.5px;color:var(--ink-2);
+  font-weight:650;outline:none;cursor:pointer;max-width:150px}
+.cm-filter:focus-within{border-color:#8fc9b4;box-shadow:0 0 0 2px rgba(15,139,108,.08)}
+.cm-tools .btn[hidden]{display:none}
+.cm-tools .btn:disabled{opacity:.42;cursor:not-allowed}
+.cm-tools .btn.cm-cover-on{background:#0f8b6c;border-color:#0f8b6c;color:#fff}
+.cm-tools .btn.cm-cover-on:hover{background:#0c7a60;border-color:#0c7a60;color:#fff}
+
+/* 附近处理厂查询 */
+.cm-nearby{padding:9px 18px 10px;border-top:1px solid #edf5f1;border-bottom:1px solid #edf5f1;background:#fbfefc}
+.cm-nearby-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.cm-nearby-field{display:flex;align-items:center;gap:5px;font-size:9px;color:#7b9288;font-weight:700;letter-spacing:.2px}
+.cm-nearby-field input,.cm-nearby-field select{height:29px;border:1px solid #d5e7dd;border-radius:6px;background:#fff;
+  padding:0 8px;font:inherit;font-size:10.5px;color:var(--ink-2);outline:none}
+.cm-nearby-field input{width:112px;font-variant-numeric:tabular-nums}
+.cm-nearby-field input:focus,.cm-nearby-field select:focus{border-color:#8fc9b4;box-shadow:0 0 0 2px rgba(15,139,108,.08)}
+.cm-nearby-field select{max-width:150px;cursor:pointer}
+.cm-nearby-hint{font-size:9px;color:#9aaba3;margin-left:auto}
+.cm-nearby-msg{margin-top:7px;font-size:9.5px;padding:6px 8px;border-radius:6px;background:#fff4d6;color:#8a5a00;line-height:1.5}
+.cm-nearby-msg.ok{background:#e8f7ef;color:#0f6f59}
+.cm-nearby-msg[hidden]{display:none}
+
+/* 附近查询地图覆盖层 */
+.cm-nearby-line{stroke:#d97706;stroke-width:1.1;stroke-dasharray:3 3;opacity:.7;vector-effect:non-scaling-stroke;pointer-events:none}
+.cm-nearby-pulse{fill:none;stroke:#d97706;stroke-width:1.2;opacity:.55;vector-effect:non-scaling-stroke;
+  transform-box:fill-box;transform-origin:center;animation:cmPulse 2s ease-out infinite;pointer-events:none}
+.cm-nearby-pin{fill:#d97706;stroke:#fff;stroke-width:1.5;vector-effect:non-scaling-stroke;pointer-events:none}
+.cm-nearby-pin-core{fill:#fff;pointer-events:none}
+.cm-nearby-label{fill:#a95400;font-size:8px;font-weight:750;pointer-events:none;
+  paint-order:stroke;stroke:#fff;stroke-width:1.6}
+.cm-nearby-ring{fill:none;stroke:#d97706;stroke-width:1.4;stroke-dasharray:2 2;vector-effect:non-scaling-stroke;pointer-events:none}
+.cm-nearby-rank{fill:#8a4b00;font-size:7px;font-weight:800;pointer-events:none;
+  paint-order:stroke;stroke:#fff;stroke-width:1.4}
+@keyframes cmPulse{0%{opacity:.65;transform:scale(.8)}70%{opacity:0;transform:scale(2.1)}100%{opacity:0;transform:scale(2.1)}}
+
+/* 附近处理厂列表 */
+.cm-nearby-list{display:flex;flex-direction:column;gap:6px}
+.cm-nearby-item{display:flex;align-items:center;gap:8px;border:1px solid #e1eee7;background:#fbfefc;
+  border-radius:8px;padding:8px 9px;cursor:pointer;font:inherit;text-align:left;color:var(--ink-2)}
+.cm-nearby-item:hover{background:#f1faf6;border-color:#c9e5d8}
+.cm-nearby-item .rank{width:17px;height:17px;border-radius:50%;background:#fdf0dc;color:#a95400;
+  font-size:9px;font-weight:800;display:flex;align-items:center;justify-content:center;flex:0 0 auto}
+.cm-nearby-item .nm{font-size:11px;font-weight:700;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cm-nearby-item .dist{font-size:10px;font-weight:800;color:#b45309;flex:0 0 auto}
+.cm-nearby-item .ct{font-size:8.5px;color:var(--muted);flex:0 0 auto}
+.cm-nearby-loc{font-size:9px;color:var(--muted);line-height:1.6;margin-top:4px}
+
+/* 覆盖范围模式 */
+.cm-region{stroke:#fff;stroke-width:.9;vector-effect:non-scaling-stroke;cursor:pointer;
+  transition:filter .12s,stroke .12s}
+.cm-region:hover{filter:brightness(1.04)}
+.cm-region.sel{stroke:#17362b;stroke-width:2.2}
+.cm-cover-dot{fill:#fff;stroke:#17362b;stroke-width:1.2;vector-effect:non-scaling-stroke;pointer-events:none}
+.cm-cover-dot-core{fill:#17362b;pointer-events:none}
+.cm-region-label{font-weight:650;pointer-events:none;paint-order:stroke;stroke:#fff;stroke-linejoin:round}
+.cm-region-label.sel{font-weight:800}
+.cm-cover-note{font-size:9px;color:#5d7c6e;line-height:1.6}
+.cm-cover-swatch{width:9px;height:9px;border-radius:2px;display:inline-block;flex:0 0 auto;border:1px solid rgba(0,0,0,.08)}
+.cm-cover-metric{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:10px}
+.cm-cover-metric .cm-metric .v{font-size:14px}
+.cm-cover-plant{display:flex;align-items:flex-start;gap:8px;border:1px solid #e1eee7;background:#f8fcfa;
+  border-radius:8px;padding:9px 10px;margin-top:10px}
+.cm-cover-plant .nm{font-size:12px;font-weight:750;color:var(--ink);line-height:1.4}
+.cm-cover-plant .sub{font-size:9px;color:var(--muted);margin-top:2px;line-height:1.5}
+.cm-cover-score{display:flex;align-items:center;gap:7px;margin-top:8px;font-size:9px;color:var(--muted)}
+.cm-cover-score .track{flex:1;height:5px;border-radius:5px;background:#e7f1eb;overflow:hidden}
+.cm-cover-score .track i{display:block;height:100%;border-radius:5px;background:linear-gradient(90deg,#0f9b78,#f0b45a)}
+.cm-stage{position:relative;height:680px;margin:0 12px;border:1px solid #dcece5;border-radius:12px;
+  background:radial-gradient(120% 100% at 50% 0%,#f7fcfa 0%,#eef8f3 100%);overflow:hidden}
+.cm-stage svg{display:block;width:100%;height:100%}
+.cm-stage::after{content:"";position:absolute;inset:0;pointer-events:none;
+  background:radial-gradient(90% 70% at 50% 50%,transparent 60%,rgba(15,139,108,.035) 100%)}
+.cm-mobile-note{display:none;font-size:10px;color:var(--muted);padding:8px 16px 0}
+.cm-legend{padding:10px 18px 14px;display:flex;flex-wrap:wrap;gap:6px 15px;align-items:center;
+  font-size:10px;color:var(--muted)}
+.cm-legend .lg{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.cm-legend i{width:8px;height:8px;border-radius:50%;display:inline-block;flex:0 0 auto}
+.cm-legend .lg-province{width:12px;height:8px;border-radius:2px;background:#dff1e8;border:1px solid #b9dccb}
+.cm-legend .lg-note{margin-left:auto;color:#9aaba3;font-size:9px}
+
+/* 地图元素 */
+.cm-province{fill:#e8f5ee;stroke:#b9dccb;stroke-width:.75;vector-effect:non-scaling-stroke;
+  cursor:pointer;transition:fill .15s,stroke .15s}
+.cm-province:hover{fill:#d2ebdf;stroke:#7dbda3}
+.cm-province.has{fill:#d9f0e4}
+.cm-province.has:hover{fill:#c4e7d7}
+.cm-province.sel{fill:#b9e2d0;stroke:#0f8b6c;stroke-width:1.1}
+.cm-province-label{font-size:7.6px;fill:#5d7c6e;text-anchor:middle;pointer-events:none;
+  font-weight:550;letter-spacing:.2px;paint-order:stroke;stroke:#f7fcfa;stroke-width:1.4}
+.cm-province-label.has{fill:#0f6f59;font-weight:700}
+.cm-city{fill:#eef8f3;stroke:#c8e2d5;stroke-width:.7;vector-effect:non-scaling-stroke}
+.cm-city.has{fill:#dff2e7}
+.cm-city-label{fill:#6c8579;pointer-events:none;text-anchor:middle;
+  paint-order:stroke;stroke:#f7fcfa;stroke-linejoin:round;opacity:.82}
+.cm-city-label.has{fill:#0f6f59;font-weight:700;opacity:1}
+
+.cm-plant{cursor:pointer}
+.cm-plant .cm-dot{stroke:#fff;stroke-width:1.3;vector-effect:non-scaling-stroke;
+  transition:r .12s,filter .12s}
+.cm-plant:hover .cm-dot{filter:brightness(1.06);stroke-width:2}
+.cm-plant.sel .cm-dot{stroke:#173b30;stroke-width:2}
+.cm-plant .cm-hit{fill:transparent;cursor:pointer}
+.cm-plant .cm-plant-name{fill:#173b30;font-weight:650;pointer-events:none;
+  paint-order:stroke;stroke:#f7fcfa;stroke-linejoin:round}
+.cm-plant.sel .cm-plant-name{fill:#0b5e4c;font-weight:800}
+.cm-leader{stroke:#8fb2a2;stroke-width:.5;vector-effect:non-scaling-stroke;opacity:.55;pointer-events:none}
+.cm-plant.dim{opacity:.18;pointer-events:none}
+.cm-dot-core{fill:#fff;opacity:.9;pointer-events:none}
+
+/* 侧栏 */
+.cm-side{padding:0;overflow:hidden;max-height:820px;display:flex;flex-direction:column}
+.cm-side-head{padding:18px 18px 14px;border-bottom:1px solid var(--line);flex:0 0 auto}
+.cm-eyebrow{font-size:8.5px;font-weight:750;letter-spacing:1.5px;color:#91a79d;text-transform:uppercase;margin-bottom:5px}
+.cm-side-title{font-size:19px;font-weight:750;color:var(--ink);line-height:1.35;letter-spacing:-.2px}
+.cm-side-title small{font-size:11px;color:var(--muted);font-weight:500;margin-left:4px}
+.cm-side-tags{display:flex;flex-wrap:wrap;gap:5px;margin-top:9px}
+.cm-side-body{padding:15px 18px 18px;overflow-y:auto;min-height:0}
+.cm-side-body::-webkit-scrollbar{width:5px}
+.cm-side-body::-webkit-scrollbar-thumb{background:#cfe3d8;border-radius:5px}
+
+.cm-stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-bottom:13px}
+.cm-stat{border:1px solid #e1eee7;background:#f8fcfa;border-radius:8px;padding:9px 10px}
+.cm-stat .l{font-size:9px;color:var(--muted);margin-bottom:3px}
+.cm-stat .v{font-size:17px;font-weight:750;color:var(--ink);line-height:1.15}
+.cm-stat .v small{font-size:9px;color:var(--muted);font-weight:500;margin-left:2px}
+
+.cm-sec{margin-top:13px}
+.cm-sec-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:7px}
+.cm-sec-title{font-size:10.5px;font-weight:750;color:var(--ink-2)}
+.cm-sec-sub{font-size:9px;color:var(--muted)}
+.cm-note{font-size:9px;color:#93a59d;line-height:1.6;border-top:1px dashed var(--line);
+  padding-top:9px;margin-top:13px}
+.cm-note a{color:var(--green-deep);text-decoration:underline;text-underline-offset:2px}
+
+/* 省份列表 */
+.cm-prov-list{display:flex;flex-direction:column;gap:2px}
+.cm-prov-row{display:flex;align-items:center;gap:8px;width:100%;border:0;background:transparent;
+  text-align:left;padding:7px 6px;border-radius:6px;cursor:pointer;font:inherit;color:var(--ink-2)}
+.cm-prov-row:hover{background:#f0f9f5}
+.cm-prov-row .nm{font-size:11.5px;font-weight:600;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cm-prov-row .ct{font-size:9.5px;color:var(--muted);flex:0 0 auto}
+.cm-prov-row .bar{width:38px;height:4px;border-radius:4px;background:#e7f1eb;overflow:hidden;flex:0 0 auto}
+.cm-prov-row .bar i{display:block;height:100%;background:linear-gradient(90deg,#0f9b78,#7ad2ae);border-radius:4px}
+.cm-empty{padding:22px 10px;text-align:center;font-size:11px;color:var(--muted);line-height:1.7}
+
+/* 处理厂列表 */
+.cm-plant-list{display:flex;flex-direction:column;gap:2px}
+.cm-plant-row{display:flex;align-items:center;gap:8px;width:100%;border:0;background:transparent;
+  text-align:left;padding:7px 6px;border-radius:6px;cursor:pointer;font:inherit;color:var(--ink-2)}
+.cm-plant-row:hover{background:#f0f9f5}
+.cm-plant-row .dot{width:7px;height:7px;border-radius:50%;flex:0 0 auto}
+.cm-plant-row .nm{font-size:11px;font-weight:600;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cm-plant-row .ct{font-size:9px;color:var(--muted);flex:0 0 auto}
+.cm-plant-row .cap{font-size:9.5px;color:var(--green-deep);font-weight:700;flex:0 0 auto}
+
+/* 详情 */
+.cm-detail-top{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.cm-detail-name{font-size:19px;font-weight:750;line-height:1.35;letter-spacing:-.2px}
+.cm-detail-addr{font-size:10.5px;color:var(--muted);line-height:1.6;margin-top:6px}
+.cm-flow{border:1px solid #dcece4;background:#f7fcf9;border-radius:9px;padding:10px 9px;margin-top:10px}
+.cm-flow-label{font-size:8px;font-weight:750;letter-spacing:1px;color:#8aa096;margin-bottom:4px}
+.cm-flow-chips{display:flex;flex-wrap:wrap;gap:4px}
+.cm-flow-chip{font-size:9.5px;padding:3px 6px;border-radius:5px;background:#fff;border:1px solid #e1eee7;color:var(--ink-2)}
+.cm-flow-arrow{text-align:center;font-size:12px;color:#93b7a7;margin:4px 0}
+.cm-metrics{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:10px}
+.cm-metric{border:1px solid #e1eee7;border-radius:8px;padding:8px 9px;background:#fff}
+.cm-metric .l{font-size:8.5px;color:var(--muted);margin-bottom:2px}
+.cm-metric .v{font-size:15px;font-weight:750;color:var(--ink)}
+.cm-metric .v small{font-size:9px;font-weight:500;color:var(--muted);margin-left:2px}
+.cm-metric .s{font-size:8.5px;color:#9aaba3;margin-top:2px}
+.cm-detail-actions{display:flex;gap:6px;margin-top:12px;flex-wrap:wrap}
+.cm-back-inline{border:1px solid #d5e7dd;background:#fff;border-radius:6px;padding:5px 9px;
+  font:inherit;font-size:10px;color:var(--green-deep);cursor:pointer}
+.cm-back-inline:hover{background:#f2faf6}
+
+.cm-tooltip{position:absolute;z-index:5;pointer-events:none;background:#fff;border:1px solid #d8e9df;
+  border-radius:8px;box-shadow:0 8px 26px rgba(23,54,43,.14);padding:7px 9px;min-width:130px;max-width:240px}
+.cm-tooltip .tt{font-size:11px;font-weight:750;color:var(--ink);line-height:1.4;margin-bottom:3px}
+.cm-tooltip .tt small{display:block;font-size:9px;color:var(--muted);font-weight:500;margin-top:1px}
+.cm-tooltip .tr{display:flex;justify-content:space-between;gap:10px;font-size:9.5px;color:var(--muted);line-height:1.65}
+.cm-tooltip .tr b{color:var(--ink-2);font-weight:650}
+
+@media (max-width:1100px){
+  .cm-layout{grid-template-columns:minmax(0,1fr) 310px}
+  .cm-stage{height:600px}
+}
+@media (max-width:900px){
+  .cm-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .cm-layout{grid-template-columns:1fr}
+  .cm-side{max-height:none}
+  .cm-stage{height:520px;margin:0 8px}
+  .cm-side-body{overflow:visible}
+  .cm-mobile-note{display:block}
+  .cm-legend .lg-note{margin-left:0;flex-basis:100%}
+}
+@media (max-width:560px){
+  .cm-nearby{padding:8px 12px}
+  .cm-nearby-field input{width:92px}
+  .cm-nearby-field select{max-width:120px}
+  .cm-nearby-hint{flex-basis:100%;margin-left:0}
+  .cm-stage{height:380px}
+  .cm-head{padding:12px 13px}
+  .cm-head .card-title{font-size:13.5px}
+  .cm-kpi{padding:12px 13px}
+  .cm-kpi .kpi-val{font-size:21px}
+}
