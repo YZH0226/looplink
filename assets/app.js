@@ -57,6 +57,7 @@ const CITY = {
   '天津':[39.13,117.2],
   '上海':[31.23,121.47],
 };
+window.LOOPLINK_CITY = CITY;
 
 /* 省份 → 经济大区 */
 const PROVINCE_REGION = {
@@ -485,7 +486,8 @@ const SEED = {
 SEED.supplies.sort((a,b) => (b.province === '湖北' ? 1 : 0) - (a.province === '湖北' ? 1 : 0));
 
 let state = { supplies:[], processors:[], demands:[], matches:[], lastRun:null,
-              threshold:0, crossFilter:'all', stats:null, flows:[], unmet:[] };
+              threshold:0, crossFilter:'all', stats:null, flows:[], unmet:[],
+              runInfo:null, runHistory:[], audit:[], lastDeleted:null, editing:null };
 let seq = 1000;
 
 function clone(o){ return JSON.parse(JSON.stringify(o)); }
@@ -497,7 +499,7 @@ function clone(o){ return JSON.parse(JSON.stringify(o)); }
    都会重载脚本，state 随之清空。因此：
      · 三方登记（供给 / 加工 / 需求）写入 localStorage；
      · 任意页面加载时从 localStorage 恢复数据并重新求解撮合，
-       保证 8 个页面看到的是同一份数据。
+       保证 7 个页面看到的是同一份数据。
    ========================================================= */
 const PAGE   = document.body.dataset.page || 'overview';
 const LS_KEY = 'looplink.state.v1';
@@ -506,11 +508,28 @@ const PAGE_META = {
   overview:['平台总览','全国工业废物资源化撮合 · 供给 / 加工 / 需求 三端联动'],
   match:   ['智能撮合','全国范围按「品类 → 产能 → 收率 → 物流 → 需求」求解最优链路'],
   region:  ['区域联动','跨省调运流向、大区联动矩阵与省份供需台账'],
-  plants:  ['实际状况','湖北省持证处理厂 · 许可证 / 核准能力 / 成本与效率参考'],
-  china:   ['全国处理厂地图','按省份 / 城市查看 100 家演示处理厂的位置与信息'],
+  china:   ['全国处理厂地图','按省份 / 城市查看演示处理厂与本地登记处理厂的位置与信息'],
   supply:  ['供给方 · 废物登记','登记工业废物的品类、产生量、所在省份与期望处置价'],
   proc:    ['加工厂 · 处理能力','登记可接收品类、产能余量与再生品收率'],
   demand:  ['需求方 · 产品需求','登记对再生材料的需求量、品类与可接受价格']
+};
+
+/* 顶栏主动作：每个页面只做当前页任务，不再全站统一“运行撮合” */
+const PAGE_ACTION = {
+  overview:{ id:'btn-cta-overview', label:'导出总览指标',
+    ico:'<path d="M6 2h9l4 4v16H6z"/><path d="M15 2v4h4"/><path d="M9 12h7M9 16h5"/>' },
+  match:{ id:'btn-run', label:'运行撮合',
+    ico:'<path d="M13 2 4.5 13.5H11l-1 8.5 8.5-11.5H12l1-8.5z"/>' },
+  region:{ id:'btn-cta-region', label:'导出区域台账',
+    ico:'<path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M4 20h16"/>' },
+  china:{ id:'btn-cta-china', label:'导出设施清单',
+    ico:'<path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M4 20h16"/>' },
+  supply:{ id:'btn-cta-form', label:'提交供给登记',
+    ico:'<path d="M4 12l5 5L20 6"/>' },
+  proc:{ id:'btn-cta-form', label:'提交加工能力',
+    ico:'<path d="M4 12l5 5L20 6"/>' },
+  demand:{ id:'btn-cta-form', label:'提交产品需求',
+    ico:'<path d="M4 12l5 5L20 6"/>' }
 };
 
 /* 侧栏 / 移动端导航的唯一定义源 */
@@ -518,28 +537,26 @@ const NAV = [
   { group:'工作台' },
   { page:'overview', href:'index.html',  label:'平台总览', short:'总览',
     ico:'<rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/>' },
-  { page:'match', href:'match.html', label:'智能撮合', short:'撮合', badge:'badge-match',
+  { page:'match', href:'match.html', label:'智能撮合', short:'撮合',
     ico:'<path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M16 3h3a2 2 0 0 1 2 2v3"/><path d="M8 21H5a2 2 0 0 1-2-2v-3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/><path d="M7 12h10"/><circle cx="12" cy="12" r="1.6"/>' },
-  { page:'region', href:'region.html', label:'区域联动', short:'联动', badge:'badge-region',
+  { page:'region', href:'region.html', label:'区域联动', short:'联动',
     ico:'<circle cx="12" cy="5" r="2.2"/><circle cx="5" cy="19" r="2.2"/><circle cx="19" cy="19" r="2.2"/><path d="M12 7.4v3.2"/><path d="M10.3 11.7 6.4 16.7"/><path d="M13.7 11.7l3.9 5"/>' },
-  { group:'实际模块' },
-  { page:'plants', href:'plants.html', label:'实际状况', short:'实际', badge:'badge-plants',
-    ico:'<circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="8" stroke-dasharray="2 3"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2"/>' },
   { group:'地图模块' },
-  { page:'china', href:'china.html', label:'全国地图', short:'全国', badge:'badge-china',
+  { page:'china', href:'china.html', label:'全国地图', short:'全国',
     ico:'<path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z"/><path d="M9 3v15M15 6v15"/>' },
   { group:'三方登记' },
-  { page:'supply', href:'supply.html', label:'供给方 · 废物', short:'供给', badge:'badge-supply',
+  { page:'supply', href:'supply.html', label:'供给方 · 废物', short:'供给',
     ico:'<path d="M3 9l9-5 9 5-9 5-9-5z"/><path d="M3 9v6l9 5 9-5V9"/>' },
-  { page:'proc', href:'proc.html', label:'加工厂 · 能力', short:'加工', badge:'badge-proc',
+  { page:'proc', href:'proc.html', label:'加工厂 · 能力', short:'加工',
     ico:'<path d="M3 20h18"/><path d="M5 20V9l4 2V9l4 2V8l4 2v10"/><path d="M9 20v-4h6v4"/>' },
-  { page:'demand', href:'demand.html', label:'需求方 · 产品', short:'需求', badge:'badge-demand',
+  { page:'demand', href:'demand.html', label:'需求方 · 产品', short:'需求',
     ico:'<path d="M6 2h9l4 4v16H6z"/><path d="M15 2v4h4"/><path d="M9 12h7"/><path d="M9 16h5"/>' }
 ];
 
-/* 注入公共外壳：侧栏 + 顶栏 + 移动端导航（8 个页面共用同一份定义） */
+/* 注入公共外壳：侧栏 + 顶栏 + 移动端导航（7 个页面共用同一份定义） */
 function buildShell(){
   const meta = PAGE_META[PAGE] || PAGE_META.overview;
+  const action = PAGE_ACTION[PAGE] || null;
 
   const aside = $('#sidebar');
   if (aside){
@@ -565,9 +582,10 @@ function buildShell(){
              ${n.badge?`<span class="nav-badge" id="${n.badge}">0</span>`:''}
            </a>`).join('')}
       <div class="side-foot">
-        <div><span class="dot-live"></span>撮合引擎运行中</div>
-        <div style="margin-top:4px" id="side-coverage">覆盖全国 12 省 · 33 市</div>
+        <div><span class="dot-live"></span>演示数据 · 本地浏览器存储</div>
+        <div style="margin-top:4px" id="side-coverage">数据覆盖 12 省 · 33 市（三端并集）</div>
         <div style="margin-top:4px">演示系统 · 地图数据标注来源</div>
+        <button type="button" class="side-link" id="btn-audit">操作记录</button>
       </div>`;
   }
 
@@ -575,15 +593,14 @@ function buildShell(){
   if (top){
     top.innerHTML = `
       <div>
-        <h1 id="page-title">${meta[0]}</h1>
+        <h1 id="page-title">${meta[0]}<span class="demo-chip">演示数据</span></h1>
         <div class="crumb" id="page-crumb">${meta[1]}</div>
       </div>
       <div class="top-actions">
         <button class="btn btn-ghost btn-sm" id="btn-reset">重置演示数据</button>
-        <button class="btn btn-primary" id="btn-run">
-          <svg viewBox="0 0 24 24"><path d="M13 2 4.5 13.5H11l-1 8.5 8.5-11.5H12l1-8.5z"/></svg>
-          运行智能撮合
-        </button>
+        ${action ? `<button class="btn btn-primary" id="${action.id}">
+          <svg viewBox="0 0 24 24">${action.ico}</svg>${action.label}
+        </button>` : ''}
       </div>`;
   }
 
@@ -594,7 +611,7 @@ function buildShell(){
       .join('');
   }
 
-  /* 提示条插槽：放在正文上方、Topbar 下方，跨 8 个页面共用 */
+  /* 提示条插槽：放在正文上方、Topbar 下方，跨 7 个页面共用 */
   const content = $('.main > .content');
   if (content && content.parentNode && !$('#app-notice')){
     const notice = document.createElement('div');
@@ -603,6 +620,22 @@ function buildShell(){
     notice.setAttribute('role', 'status');
     notice.hidden = true;
     content.parentNode.insertBefore(notice, content);
+  }
+
+  if (!document.getElementById('app-drawer')){
+    const mask = document.createElement('div');
+    mask.id = 'drawer-mask'; mask.className = 'drawer-mask'; mask.hidden = true;
+    const drawer = document.createElement('aside');
+    drawer.id = 'app-drawer'; drawer.className = 'app-drawer'; drawer.hidden = true;
+    drawer.setAttribute('aria-hidden','true');
+    drawer.innerHTML = `
+      <div class="drawer-head">
+        <div><div class="drawer-eyebrow" id="drawer-eyebrow">DETAIL</div><h2 id="drawer-title">详情</h2></div>
+        <button type="button" class="drawer-close" id="drawer-close" aria-label="关闭">×</button>
+      </div>
+      <div class="drawer-body" id="drawer-body"></div>`;
+    document.body.appendChild(mask);
+    document.body.appendChild(drawer);
   }
 
   document.title = '循链 LoopLink · ' + meta[0];
@@ -634,6 +667,8 @@ function sanitizeState(raw){
     if (m) maxSeq = Math.max(maxSeq, +m[1]);
     return id;
   };
+  const statusOf = v => ['draft','pending','published','archived'].includes(v) ? v : 'published';
+  const sourceOf = v => v === 'user' ? 'user' : 'demo';
 
   const supplies = [];
   list(raw.supplies).forEach(s => {
@@ -642,7 +677,8 @@ function sanitizeState(raw){
     const qty = num(s.qty, NaN);
     if (!company || !WASTE[type] || !PROVINCE_REGION[province] || !city || !(qty > 0)){ dropped++; return; }
     supplies.push({ id:itemId(s.id, 'S'), company, type, province, city, qty,
-      price: Math.max(0, num(s.price, 0)) });
+      price: Math.max(0, num(s.price, 0)),
+      status: statusOf(s.status), source: sourceOf(s.source) });
   });
 
   const processors = [];
@@ -659,7 +695,8 @@ function sanitizeState(raw){
       id:itemId(p.id, 'P'), name, province, city,
       rating: Math.min(5, Math.max(0, num(p.rating, 4.5))),
       accepts, cap, load: Math.min(Math.max(0, num(p.load, 0)), cap), outputs,
-      wasteType: (p.wasteType === '综合型' || accepts.length > 1) ? '综合型' : ''
+      wasteType: (p.wasteType === '综合型' || accepts.length > 1) ? '综合型' : '',
+      status: statusOf(p.status), source: sourceOf(p.source)
     });
   });
 
@@ -670,16 +707,23 @@ function sanitizeState(raw){
     const qty = num(d.qty, NaN);
     if (!company || !type || !PROVINCE_REGION[province] || !city || !(qty > 0)){ dropped++; return; }
     demands.push({ id:itemId(d.id, 'D'), company, type, province, city, qty,
-      price: Math.max(0, num(d.price, 0)) });
+      price: Math.max(0, num(d.price, 0)),
+      status: statusOf(d.status), source: sourceOf(d.source) });
   });
 
-  return { supplies, processors, demands, dropped, maxSeq };
+  return { supplies, processors, demands, dropped, maxSeq,
+    runInfo: raw.runInfo && typeof raw.runInfo === 'object' ? raw.runInfo : null,
+    runHistory: list(raw.runHistory).slice(0,20),
+    audit: list(raw.audit).slice(0,80),
+    lastDeleted: raw.lastDeleted && typeof raw.lastDeleted === 'object' ? raw.lastDeleted : null
+  };
 }
 
 function saveState(){
   try{
     localStorage.setItem(LS_KEY, JSON.stringify({
-      supplies: state.supplies, processors: state.processors, demands: state.demands, seq
+      supplies: state.supplies, processors: state.processors, demands: state.demands, seq,
+      runInfo: state.runInfo, runHistory: state.runHistory, audit: state.audit, lastDeleted: state.lastDeleted
     }));
     storageBroken = false;
     return true;
@@ -702,6 +746,11 @@ function loadState(){
     state.supplies   = clean.supplies;
     state.processors = clean.processors;
     state.demands    = clean.demands;
+    state.runInfo = clean.runInfo || null;
+    state.runHistory = clean.runHistory || [];
+    state.audit = clean.audit || [];
+    state.lastDeleted = clean.lastDeleted || null;
+    state.lastRun = state.runInfo && state.runInfo.at ? new Date(state.runInfo.at) : null;
     seq = Math.max(1000, clean.maxSeq);
     const anyKept = clean.supplies.length || clean.processors.length || clean.demands.length;
     /* 只有「部分记录被修复」时才写回；全部记录都不可用时保留原始数据，
@@ -722,21 +771,17 @@ function seedState(){
   state.supplies   = clone(SEED.supplies);
   state.processors = clone(SEED.processors);
   state.demands    = clone(SEED.demands);
+  [state.supplies, state.processors, state.demands].forEach(arr=>arr.forEach(r=>{
+    r.status = 'published'; r.source = 'demo';
+  }));
+  state.runInfo = null; state.runHistory = []; state.audit = []; state.lastDeleted = null; state.editing = null;
   seq = 1000;
 }
 
-/* 侧栏角标：每个页面都刷新，与当前页无关 */
+/* 侧栏底部数据覆盖提示；导航角标只保留待办/告警语义，本演示暂无此类数据 */
 function updateBadges(){
-  const set = (id, v)=>{ const el = document.getElementById(id); if (el) el.textContent = v; };
-  set('badge-match',  state.matches.length);
-  set('badge-supply', state.supplies.length);
-  set('badge-proc',   state.processors.length);
-  set('badge-demand', state.demands.length);
-  set('badge-region', state.stats ? (state.stats.provinceCount || 0) : 0);
-  set('badge-plants', 12);
-  set('badge-china', 100);
   const cov = document.getElementById('side-coverage');
-  if (cov && state.stats) cov.textContent = `覆盖全国 ${state.stats.provinceCount || 0} 省 · ${state.stats.cityCount || 0} 市`;
+  if (cov && state.stats) cov.textContent = `数据覆盖 ${state.stats.provinceCount || 0} 省 · ${state.stats.cityCount || 0} 市（三端并集）`;
 }
 
 /* 渲染全部视图（各 render 内部自带「本页无该容器则跳过」守卫）。
@@ -752,7 +797,6 @@ function renderAll(){
     ['智能撮合', renderMatchView],
     ['区域联动', renderRegionView]
   ];
-  if (typeof renderPlantMapView === 'function') jobs.push(['实际状况', renderPlantMapView]);
   if (typeof renderChinaMapView === 'function') jobs.push(['全国地图', renderChinaMapView]);
   const failed = [];
   jobs.forEach(([name, fn]) => {
@@ -817,6 +861,142 @@ function showNotice(msg, opts){
   });
 }
 
+function closeDrawer(){
+  const mask = $('#drawer-mask'), drawer = $('#app-drawer');
+  if (mask) mask.hidden = true;
+  if (drawer){ drawer.hidden = true; drawer.setAttribute('aria-hidden','true'); }
+  document.body.classList.remove('drawer-open');
+}
+function openDrawer(title, html, eyebrow){
+  const mask = $('#drawer-mask'), drawer = $('#app-drawer');
+  if (!mask || !drawer) return;
+  setText('#drawer-title', title || '详情');
+  setText('#drawer-eyebrow', eyebrow || 'DETAIL');
+  const body = $('#drawer-body'); if (body) body.innerHTML = html || '';
+  mask.hidden = false; drawer.hidden = false;
+  drawer.setAttribute('aria-hidden','false');
+  document.body.classList.add('drawer-open');
+}
+
+function openAudit(){
+  const rows = (state.audit || []).slice(0, 40);
+  const html = rows.length ? `
+    <div class="drawer-note">记录保存在本地浏览器；演示阶段的操作人统一记为“本地演示用户”。</div>
+    <div class="audit-list">
+      ${rows.map(a=>`<div class="audit-item">
+        <div class="audit-top"><b>${esc(a.action)}</b><span>${new Date(a.at).toLocaleString('zh-CN',{hour12:false})}</span></div>
+        <div class="audit-detail">${esc(a.detail || '')}</div>
+        <div class="audit-meta">${esc(a.actor || '')}${a.before||a.after?` · ${esc(a.before||'—')} → ${esc(a.after||'—')}`:''}</div>
+      </div>`).join('')}
+    </div>` : `<div class="empty" style="padding:30px 0">暂无操作记录</div>`;
+  openDrawer('操作记录', html, 'AUDIT · 本地日志');
+}
+
+function openExplain(supplyId){
+  const m = state.matches.find(x=>x.supply.id===supplyId);
+  if (!m){ toast('未找到该条撮合结果','err'); return; }
+  const s = m.supply;
+  const legRows = m.legs.map(l => {
+    const p = l.processor, parts = l.scoreParts || {};
+    const labels = [
+      ['品类匹配', parts.category||0, 35],
+      ['产能满足', parts.capacity||0, 14],
+      ['需求覆盖', parts.demand||0, 25],
+      ['物流经济', parts.logistics||0, 18],
+      ['处理厂评级', parts.rating||0, 8]
+    ];
+    return `<div class="explain-leg">
+      <div class="explain-leg-head"><b>${esc(p.name)}</b><span class="num">${l.score} 分</span></div>
+      <div class="explain-sub">${esc(p.province)}·${esc(p.city)} · 承接 ${fmt(l.take)} 吨 · 距离 ${l.km} km</div>
+      ${labels.map(([name,val,max])=>`<div class="score-row">
+        <span>${name}</span>
+        <i><b style="width:${Math.min(100,val/max*100)}%"></b></i>
+        <em class="num">${val.toFixed(1)} / ${max}</em>
+      </div>`).join('')}
+    </div>`;
+  }).join('');
+
+  const alts = published(state.processors)
+    .filter(p=>p.accepts.includes(s.type))
+    .map(p=>{
+      const take = Math.min(m.matchedQty || s.qty, Math.max(1, p.cap-p.load));
+      const sb = scoreBreakdown(s, {ref:p, free:Math.max(0,p.cap-p.load)}, null, null, take, s.qty, 1);
+      return {p, sb, free:Math.max(0,p.cap-p.load)};
+    })
+    .sort((a,b)=>b.sb.score-a.sb.score)
+    .slice(0,3);
+
+  const altRows = alts.map((a,i)=>`<div class="alt-row">
+    <span class="alt-rank">${i+1}</span>
+    <span class="alt-name">${esc(a.p.name)}<small>${esc(a.p.province)}·${esc(a.p.city)} · 余 ${fmt(a.free)} 吨</small></span>
+    <span class="num alt-score">${a.sb.score}</span>
+  </div>`).join('');
+
+  const html = `
+    <div class="drawer-note">评分 = 品类 35 + 产能 14 + 需求覆盖 25 + 物流 18 + 评级 8，按满分折算为 0–100。</div>
+    <div class="explain-supply"><b>${esc(s.company)}</b><span>${esc(s.type)} · ${fmt(s.qty)} 吨/月 · ${esc(s.province)}·${esc(s.city)}</span></div>
+    ${legRows}
+    <div class="drawer-section-title">同品类处理厂 TOP3（按当前评分模型）</div>
+    <div class="alt-list">${altRows || '<div class="empty">暂无备选</div>'}</div>
+    <div class="drawer-note">备选分数为“假设该厂可承接”的模型分，未重新求解全局产能分配；正式版应重新运行撮合后比较。</div>
+    <div class="drawer-note">运行版本：${state.runInfo ? esc(state.runInfo.id) : '—'} · ${state.runInfo ? new Date(state.runInfo.at).toLocaleString('zh-CN',{hour12:false}) : ''}</div>`;
+  openDrawer('为什么这样分配', html, 'EXPLAIN · 五维评分');
+}
+
+function openRunLog(){
+  const rows = state.runHistory || [];
+  const html = rows.length ? `
+    <div class="drawer-note">运行记录持久化在本地浏览器；刷新页面不会重置为当前时间。</div>
+    <div class="audit-list">${rows.map(r=>`<div class="audit-item">
+      <div class="audit-top"><b>${esc(r.id)}</b><span>${new Date(r.at).toLocaleString('zh-CN',{hour12:false})}</span></div>
+      <div class="audit-detail">${esc(r.summary||'')}</div>
+      <div class="audit-meta">${esc(r.actor||'')} · 数据版本 ${esc(r.dataVersion||'')}</div>
+    </div>`).join('')}</div>` : `<div class="empty" style="padding:30px 0">暂无运行记录，点击「运行撮合」生成。</div>`;
+  openDrawer('运行记录', html, 'RUN LOG · 撮合追踪');
+}
+
+function recordStateBadge(r){
+  const map = {draft:['草稿','tag-soft'],pending:['待发布','tag-amber'],published:['已发布','tag-green'],archived:['已归档','tag-soft']};
+  const a = map[r.status] || map.published;
+  const src = r.source === 'user' ? '本地登记' : '演示种子';
+  return `<span class="tag ${a[1]}">${a[0]}</span><span class="tag tag-soft">${src}</span>`;
+}
+function recordActions(kind, r){
+  const edit = {supply:'editSupply',proc:'editProc',demand:'editDemand'}[kind];
+  const id = r.id;
+  const main = (r.status === 'published')
+    ? `<button type="button" class="row-link" onclick="archiveRecord('${kind}','${id}')">归档</button>`
+    : `<button type="button" class="row-link" onclick="publishRecord('${kind}','${id}')">发布</button>`;
+  return `<span class="row-actions"><button type="button" class="row-link" onclick="${edit}('${id}')">编辑</button>${main}<button type="button" class="row-link danger" onclick="deleteRecord('${kind}','${id}')">删除</button></span>`;
+}
+
+const FILTER_KEY = 'looplink.filters.v1';
+function readFilterState(){
+  if (PAGE !== 'match') return;
+  let saved = {};
+  try{ saved = JSON.parse(localStorage.getItem(FILTER_KEY) || '{}') || {}; }catch(e){}
+  const p = new URLSearchParams(location.search);
+  const th = p.has('threshold') ? Number(p.get('threshold')) : Number(saved.threshold);
+  if (Number.isFinite(th)) state.threshold = Math.max(0, Math.min(95, th));
+  const cross = p.get('cross') || saved.cross;
+  if (['all','cross','same'].includes(cross)) state.crossFilter = cross;
+}
+function persistFilterState(){
+  if (PAGE !== 'match') return;
+  try{ localStorage.setItem(FILTER_KEY, JSON.stringify({threshold:state.threshold, cross:state.crossFilter})); }catch(e){}
+  const u = new URL(location.href);
+  if (state.threshold > 0) u.searchParams.set('threshold', String(state.threshold)); else u.searchParams.delete('threshold');
+  if (state.crossFilter !== 'all') u.searchParams.set('cross', state.crossFilter); else u.searchParams.delete('cross');
+  history.replaceState(null, '', u.pathname + (u.search ? u.search : '') + u.hash);
+}
+function applyFilterUI(){
+  if (PAGE !== 'match') return;
+  const r = $('#score-range');
+  if (r) r.value = String(state.threshold);
+  setText('#score-val', state.threshold);
+  $$('#seg-cross button').forEach(b=>b.classList.toggle('on', b.dataset.f===state.crossFilter));
+}
+
 /* ---------- 地理与物流成本模型 ---------- */
 const FREIGHT_PER_TKM = 0.35;   // 公路大宗散货运费 元/吨·公里
 const HANDLING_FEE    = 20;     // 装卸短驳 元/吨
@@ -851,16 +1031,19 @@ const netPrice = (demand, proc) => (demand.price || 0) - freightPerTon(distKm(pr
         → 把废物按收率拆成再生品 → 分配给需求方
         → 按「品类 / 产能 / 需求吸收 / 物流 / 评级」五维打分
    ========================================================= */
+const isPublished = r => !r.status || r.status === 'published';
+const published = arr => arr.filter(isPublished);
+
 function computeMatches(){
-  const procState = state.processors.map(p => ({
+  const procState = published(state.processors).map(p => ({
     ref:p, free: Math.max(0, p.cap - p.load), free0: Math.max(0, p.cap - p.load)
   }));
-  const demState = state.demands.map(d => ({ ref:d, need: d.qty, need0: d.qty }));
+  const demState = published(state.demands).map(d => ({ ref:d, need: d.qty, need0: d.qty }));
   const results = [];
   const usedProc = {};   // 工厂累计吃进量
   const usedDem  = {};   // 需求方累计获得量
 
-  state.supplies.forEach(s => {
+  published(state.supplies).forEach(s => {
     let left = s.qty;
     const legs = [];
 
@@ -907,7 +1090,8 @@ function computeMatches(){
       });
 
       const coverage = outTotal > 0 ? outMatched / outTotal : 0;
-      const score = scoreLeg(s, { ref:p, free:take, free0:st.free0 }, allocs, null, take, left, coverage);
+      const sb = scoreBreakdown(s, { ref:p, free:take, free0:st.free0 }, allocs, null, take, left, coverage);
+      const score = sb.score;
 
       // 第一段：废物从供给方收运到加工厂
       const km = distKm(s, p);
@@ -922,6 +1106,7 @@ function computeMatches(){
 
       legs.push({
         processor:p, take, outputs, allocs, coverage, score,
+        scoreParts: sb.parts, scoreFactors: sb.factors,
         value: allocs.filter(a=>a.demand).reduce((a,b)=>a+b.qty*b.price, 0),
         km, cross: !sameProvince(s, p), unitFreight: unitF1, freight1,
         km2, unitFreight2: qty2 > 0 ? freight2/qty2 : 0, freight2, cross2Qty,
@@ -976,10 +1161,10 @@ function computeMatches(){
     cross2Qty   += l.cross2Qty;
     totalLegs++; if (l.cross) crossLegs++;
   }));
-  const provinceSet = new Set(state.supplies.map(s=>s.province)
-    .concat(state.processors.map(p=>p.province), state.demands.map(d=>d.province)));
-  const citySet = new Set(state.supplies.map(s=>s.city)
-    .concat(state.processors.map(p=>p.city), state.demands.map(d=>d.city)));
+  const provinceSet = new Set(published(state.supplies).map(s=>s.province)
+    .concat(published(state.processors).map(p=>p.province), published(state.demands).map(d=>d.province)));
+  const citySet = new Set(published(state.supplies).map(s=>s.city)
+    .concat(published(state.processors).map(p=>p.city), published(state.demands).map(d=>d.city)));
 
   state.matches = results;
   state.unmet = unmet;
@@ -994,13 +1179,12 @@ function computeMatches(){
     provinceCount: provinceSet.size, cityCount: citySet.size,
     crossRate: matched > 0 ? crossQty / matched : 0
   };
-  state.lastRun = new Date();
 }
 
 /* 打分：品类 35 / 产能满足 14 / 产出需求覆盖 25 / 物流经济性 18 / 评级 8
    物流权重刻意给高：全国撮合时「就近消纳」应该优先于「找大厂」，
    否则南昌的废纸会被 1100km 外的山东大厂抢走，运费吃掉全部收益。 */
-function scoreLeg(s, p, allocs, demState, take, left, coverage){
+function scoreBreakdown(s, p, allocs, demState, take, left, coverage){
   const W = 35 + 14 + 25 + 18 + 8;
   const free = p.free != null ? p.free : Math.max(0, p.ref.cap - p.ref.load);
   const capFit  = Math.min(1, free / Math.max(left != null ? left : s.qty, 1));
@@ -1008,8 +1192,23 @@ function scoreLeg(s, p, allocs, demState, take, left, coverage){
   const km      = distKm(s, p.ref);
   const logi    = 1 / (1 + km / 400);   // 0km→1.00 / 200km→0.67 / 400km→0.50 / 1200km→0.25
   const rating  = (p.ref.rating || 4) / 5;
-  const raw = 35*1 + 14*capFit + 25*cov + 18*logi + 8*rating;
-  return Math.round(raw / W * 100);
+  const parts = {
+    category: 35,
+    capacity: 14 * capFit,
+    demand: 25 * cov,
+    logistics: 18 * logi,
+    rating: 8 * rating
+  };
+  const raw = Object.values(parts).reduce((a,b)=>a+b,0);
+  return {
+    score: Math.round(raw / W * 100),
+    parts,
+    max: {category:35, capacity:14, demand:25, logistics:18, rating:8},
+    factors: {capFit, coverage:cov, km, logi, rating}
+  };
+}
+function scoreLeg(s, p, allocs, demState, take, left, coverage){
+  return scoreBreakdown(s, p, allocs, demState, take, left, coverage).score;
 }
 
 /* =========================================================
@@ -1018,9 +1217,9 @@ function scoreLeg(s, p, allocs, demState, take, left, coverage){
 /* 省份维度汇总：产出 / 产能 / 需求 / 跨省调出调入 */
 function provinceStats(){
   const set = new Set([
-    ...state.supplies.map(s=>s.province),
-    ...state.processors.map(p=>p.province),
-    ...state.demands.map(d=>d.province)
+    ...published(state.supplies).map(s=>s.province),
+    ...published(state.processors).map(p=>p.province),
+    ...published(state.demands).map(d=>d.province)
   ]);
   const out = {}, inb = {};
   (state.matches||[]).forEach(m => m.legs.forEach(l => {
@@ -1031,10 +1230,10 @@ function provinceStats(){
   return Array.from(set).map(pv => ({
     province: pv,
     region: regionOf(pv),
-    supply:  state.supplies.filter(s=>s.province===pv).reduce((a,s)=>a+s.qty,0),
-    cap:     state.processors.filter(p=>p.province===pv).reduce((a,p)=>a+p.cap,0),
-    freeCap: state.processors.filter(p=>p.province===pv).reduce((a,p)=>a+Math.max(0,p.cap-p.load),0),
-    demand:  state.demands.filter(d=>d.province===pv).reduce((a,d)=>a+d.qty,0),
+    supply:  published(state.supplies).filter(s=>s.province===pv).reduce((a,s)=>a+s.qty,0),
+    cap:     published(state.processors).filter(p=>p.province===pv).reduce((a,p)=>a+p.cap,0),
+    freeCap: published(state.processors).filter(p=>p.province===pv).reduce((a,p)=>a+Math.max(0,p.cap-p.load),0),
+    demand:  published(state.demands).filter(d=>d.province===pv).reduce((a,d)=>a+d.qty,0),
     out: out[pv]||0,
     in:  inb[pv]||0
   })).sort((a,b) => (b.supply-b.freeCap) - (a.supply-a.freeCap));
@@ -1043,8 +1242,8 @@ function provinceStats(){
 function renderOverview(){
   if (!$('#kpi-grid')) return;          // 非「平台总览」页，跳过
   const st         = state.stats || {};
-  const totalSupply= state.supplies.reduce((a,s)=>a+s.qty,0);
-  const totalDemand= state.demands.reduce((a,d)=>a+d.qty,0);
+  const totalSupply= published(state.supplies).reduce((a,s)=>a+s.qty,0);
+  const totalDemand= published(state.demands).reduce((a,d)=>a+d.qty,0);
   const matchedQty = state.matches.reduce((a,m)=>a+m.matchedQty,0);
   const co2        = state.matches.reduce((a,m)=>a+m.co2,0);
   const outMatched = state.matches.reduce((a,m)=>a+m.totalOutMatched,0);
@@ -1052,37 +1251,41 @@ function renderOverview(){
   const demRate    = totalDemand > 0 ? outMatched/totalDemand : 0;
   const matchRate  = totalSupply > 0 ? matchedQty/totalSupply : 0;
 
+  const crossFlowCount = (state.flows||[]).filter(f=>f.cross).length;
   const kpis = [
-    { label:'全国覆盖', val: fmt(st.provinceCount||0), unit:'省',
-      foot:`${st.cityCount||0} 个城市纳入撮合池`,
+    { label:'数据覆盖省份', val: fmt(st.provinceCount||0), unit:'省',
+      tip:'供给端、加工端、需求端三张表的省份并集；不是供给方单独覆盖的省份数。',
+      foot:`三端并集 · ${st.cityCount||0} 个城市`,
       ico:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M3.2 9h17.6 M3.2 15h17.6',
       bg:'var(--blue-soft)', cl:'#3778c9' },
     { label:'撮合消纳量', val: fmt(matchedQty), unit:'吨/月',
-      foot:`<span class="trend-up">${pct(matchRate)}</span> 撮合率 · 废物总量 ${fmt(totalSupply)} 吨`,
+      tip:'撮合链路实际分配的废物量；仅表示撮合意向，不代表已签约或已生成转移联单。',
+      foot:`<span class="trend-up">${pct(matchRate)}</span> 撮合意向覆盖率 · 废物总量 ${fmt(totalSupply)} 吨`,
       ico:'M4 12l5 5L20 6', bg:'var(--green-soft)', cl:'var(--green-2)' },
-    { label:'跨省联动量', val: fmt(st.crossQty||0), unit:'吨/月',
-      foot:`占撮合量 <b>${pct(st.crossRate||0)}</b> · ${st.crossLegs||0} 条跨省链路`,
+    { label:'跨省调运量', val: fmt(st.crossQty||0), unit:'吨/月',
+      tip:'撮合后从废物产生省运到处理厂的跨省收运量；按运量计，不是链路条数。',
+      foot:`占撮合量 <b>${pct(st.crossRate||0)}</b> · ${st.crossLegs||0} 条企业链路 / ${crossFlowCount} 条省际流向`,
       ico:'M4 8h14l-3.5-3.5 M20 16H6l3.5 3.5',
       bg:'var(--amber-soft)', cl:'var(--amber)' },
     { label:'物流成本', val: `¥${fmt((st.freightTotal||0)/10000,1)}`, unit:'万/月',
+      tip:'撮合后收运段与再生品配送段的运费合计；不含处理成本与时间成本。',
       foot:`收运 ${fmt(st.avgKm||0)}km + 配送 ${fmt(st.avgKm2||0)}km · 吨均 ¥${fmt(matchedQty?(st.freightTotal||0)/matchedQty:0)}`,
       ico:'M5 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4z M19 9a2 2 0 1 0 0-4 2 2 0 0 0 0 4z M7 16.5C7 12 10 9 16.5 7.5',
       bg:'var(--lime-soft)', cl:'#5d9b1f' }
   ];
 
   $('#kpi-grid').innerHTML = kpis.map(k=>`
-    <div class="card kpi">
+    <div class="card kpi" title="${esc(k.tip)}">
       <div class="kpi-top">
         <div class="kpi-ico" style="background:${k.bg}">
           <svg viewBox="0 0 24 24" style="stroke:${k.cl}">${pathOf(k.ico)}</svg>
         </div>
-        <div class="kpi-label">${k.label}</div>
+        <div class="kpi-label">${k.label}<span class="metric-help" aria-label="${esc(k.tip)}">?</span></div>
       </div>
       <div class="kpi-val num">${k.val}${k.unit?`<small>${k.unit}</small>`:''}</div>
       <div class="kpi-foot">${k.foot}</div>
     </div>`).join('');
 
-  setText('#badge-region', st.provinceCount||0);
 
   renderRegionChart();
   renderCrossFlows();
@@ -1105,8 +1308,8 @@ function renderRegionChart(){
   $('#chart-region').innerHTML = rows.map(r=>{
     const gap = r.supply - r.freeCap;
     const tag = gap > 1
-      ? `<span class="tag tag-red">缺口 ${fmt(gap)}</span>`
-      : `<span class="tag tag-green">余量 ${fmt(-gap)}</span>`;
+      ? `<span class="tag tag-red">总量缺口 ${fmt(gap)}</span>`
+      : `<span class="tag tag-green">总量余量 ${fmt(-gap)}</span>`;
     return `<div class="bar-row">
       <div class="bar-head">
         <span class="bar-name">${r.province}<span style="font-weight:400;color:var(--muted);margin-left:6px;font-size:11px">${r.region}</span></span>
@@ -1122,8 +1325,8 @@ function renderRegionChart(){
   }).join('') + `
     <div style="margin-top:14px;padding:10px 12px;background:var(--surface-2);border:1px solid var(--line-2);
       border-radius:9px;font-size:11.5px;color:var(--muted);line-height:1.7">
-      按省份汇总的宏观缺口。<b style="color:var(--ink-2)">即便全省总量平衡，具体品类仍可能不匹配</b>——
-      例如广东废塑料产能不足而废金属有富余，结果仍会产生跨省调运。精确到品类的流向见「区域联动」页。
+      这是“废物产出 − 本地可用产能”的宏观差值，<b style="color:var(--ink-2)">不是撮合后的跨省调出量</b>；
+      即便全省总量平衡，具体品类仍可能不匹配，例如广东废塑料产能不足而废金属有富余。精确到品类的流向见「区域联动」页。
     </div>`;
 }
 
@@ -1133,7 +1336,7 @@ function renderCrossFlows(){
   const all = (state.flows || []).filter(f=>f.cross);
   const st  = state.stats || {};
   $('#flow-sub').innerHTML = all.length
-    ? `跨省 ${fmt(st.crossQty||0)} 吨 · 占 ${pct(st.crossRate||0)} · ${all.length} 条流向`
+    ? `跨省 ${fmt(st.crossQty||0)} 吨 · 占 ${pct(st.crossRate||0)} · ${all.length} 条省际流向 / ${st.crossLegs||0} 条企业链路`
     : '';
 
   if (!all.length){
@@ -1167,7 +1370,7 @@ function renderCrossFlows(){
 
 function renderUtilChart(){
   if (!$('#chart-util')) return;
-  const list = state.processors.map(p=>{
+  const list = published(state.processors).map(p=>{
     const used = state.usedProc[p.id] || 0;
     const base = p.load;
     const rate = p.cap>0 ? Math.min(1,(base+used)/p.cap) : 0;
@@ -1233,7 +1436,7 @@ function renderGapPanel(){
       note: (S.crossQty||0)>0
         ? `${S.crossLegs} 条链路需跨省调运，收运段平均 ${fmt(S.avgKm)} km，运费 ¥${fmt(S.freight1Total/10000,1)} 万`
         : '所有废物均在本省消纳' },
-    { label:'需求缺口', val: fmt(unmetQty), unit:'吨', level: unmetQty>0?'amber':'ok',
+    { label:'需求未满足量', val: fmt(unmetQty), unit:'吨', level: unmetQty>0?'amber':'ok',
       note: unmetQty>0 ? `全国再生料供给 ${fmt(unmetQty+outMatched)} 吨，仍缺 ${fmt(unmetQty)} 吨` : '所有需求已被满足' }
   ];
 
@@ -1250,9 +1453,10 @@ function renderGapPanel(){
       </div>
     </div>`).join('') +
     `<div style="margin-top:13px;padding:10px 12px;background:var(--green-soft);border-radius:9px;font-size:12px;color:var(--green-deep);line-height:1.7">
-      <b>撮合率 ${pct(totalSupply? matched/totalSupply:0)}</b> · 平均匹配度 ${Math.round(st.reduce((a,m)=>a+m.score,0)/st.length)} 分 ·
+      <b>撮合意向覆盖率 ${pct(totalSupply? matched/totalSupply:0)}</b> · 平均匹配度 ${Math.round(st.reduce((a,m)=>a+m.score,0)/st.length)} 分 ·
       需求满足率 ${pct(outMatched/totalDemand)}<br>
-      碳减排 ${fmt(co2,0)} tCO₂e · 单月减少填埋 ${fmt(matched)} 吨
+      碳减排 ${fmt(co2,0)} tCO₂e · 单月减少填埋 ${fmt(matched)} 吨<br>
+      <span style="font-size:11px;opacity:.75">仅表示撮合意向，未签约、未生成转移联单。</span>
     </div>`;
 }
 
@@ -1262,7 +1466,7 @@ function renderGapPanel(){
 function renderSupplyView(){
   if (!$('#tbody-supply')) return;
   const byType = WASTE_TYPES.map(t=>({
-    t, qty: state.supplies.filter(s=>s.type===t).reduce((a,s)=>a+s.qty,0)
+    t, qty: published(state.supplies).filter(s=>s.type===t).reduce((a,s)=>a+s.qty,0)
   })).filter(x=>x.qty>0).sort((a,b)=>b.qty-a.qty);
   const total = byType.reduce((a,b)=>a+b.qty,0) || 1;
 
@@ -1283,10 +1487,9 @@ function renderSupplyView(){
     </div>` : `<div class="empty" style="padding:24px 0">暂无登记</div>`;
 
   setText('#supply-count', `${state.supplies.length} 条记录`);
-  setText('#badge-supply', state.supplies.length);
 
   $('#tbody-supply').innerHTML = state.supplies.map(s=>{
-    const cp    = state.processors.filter(p=>p.accepts.includes(s.type));
+    const cp    = published(state.processors).filter(p=>p.accepts.includes(s.type));
     const local = cp.filter(p=>p.province===s.province);
     const capFree    = cp.reduce((a,p)=>a+Math.max(0,p.cap-p.load),0);
     const localFree  = local.reduce((a,p)=>a+Math.max(0,p.cap-p.load),0);
@@ -1294,13 +1497,17 @@ function renderSupplyView(){
 
     // 承接方标签：本省余量够 → 绿；本省不够但全国够 → 橙（需跨省）；全国都不够 → 红
     let capTag;
-    if (!cp.length)            capTag = `<span class="tag tag-red">全国无承接方</span>`;
+    if (s.status === 'archived') capTag = `<span class="tag tag-soft">已归档，不参与撮合</span>`;
+    else if (s.status === 'pending' || s.status === 'draft') capTag = `<span class="tag tag-amber">待发布，不参与撮合</span>`;
+    else if (!cp.length)            capTag = `<span class="tag tag-red">全国无承接方</span>`;
     else if (localFree >= s.qty) capTag = `<span class="tag tag-green">本省可消纳 · ${local.length}家</span>`;
     else if (capFree >= s.qty)   capTag = `<span class="tag tag-amber">需跨省 · 全国${cp.length}家</span>`;
     else                         capTag = `<span class="tag tag-red">产能不足 · 余量仅 ${fmt(capFree)}吨</span>`;
 
     let dest;
-    if (!m || !m.legs.length) dest = `<span class="tag tag-red">未匹配</span>`;
+    if (s.status === 'archived') dest = `<span class="tag tag-soft">已归档，不参与撮合</span>`;
+    else if (s.status !== 'published') dest = `<span class="tag tag-soft">发布后进入撮合</span>`;
+    else if (!m || !m.legs.length) dest = `<span class="tag tag-red">未匹配</span>`;
     else dest = m.legs.map(l=>`<div style="font-size:11.5px;line-height:1.7">
         <span class="num" style="font-weight:650">${fmt(l.take)}</span> 吨 →
         ${l.cross?`<span class="tag tag-amber" style="padding:1px 5px">跨省</span>`:''}
@@ -1309,16 +1516,14 @@ function renderSupplyView(){
       </div>`).join('');
 
     return `<tr>
-      <td class="td-strong">${esc(s.company)}</td>
+      <td class="td-strong"><div>${esc(s.company)}</div><div style="margin-top:3px">${recordStateBadge(s)}</div></td>
       <td><span class="tag tag-soft"><i style="background:${WASTE[s.type]?.color||'#999'}"></i>${esc(s.type)}</span></td>
       <td class="num td-strong">${fmt(s.qty)} 吨</td>
       <td class="num">${s.price?`¥${fmt(s.price)}`:'<span class="td-mute">面议</span>'}</td>
       <td><span style="font-weight:600">${esc(s.province)}</span><span class="td-mute"> · ${esc(s.city)}</span></td>
       <td>${capTag}</td>
       <td style="min-width:190px">${dest}</td>
-      <td style="text-align:right">
-        <button class="btn btn-ghost btn-sm" onclick="delSupply('${s.id}')">移除</button>
-      </td>
+      <td style="text-align:right">${recordActions('supply', s)}</td>
     </tr>`;
   }).join('') || `<tr><td colspan="8" class="td-mute" style="text-align:center;padding:28px">暂无数据</td></tr>`;
 }
@@ -1330,15 +1535,18 @@ function renderProcView(){
   if (!$('#proc-cards')) return;
   const byType = WASTE_TYPES.map(t=>({
     t,
-    free: state.processors.filter(p=>p.accepts.includes(t)).reduce((a,p)=>a+Math.max(0,p.cap-p.load),0),
-    cap:  state.processors.filter(p=>p.accepts.includes(t)).reduce((a,p)=>a+p.cap,0)
+    free: published(state.processors).filter(p=>p.accepts.includes(t)).reduce((a,p)=>a+Math.max(0,p.cap-p.load),0),
+    cap:  published(state.processors).filter(p=>p.accepts.includes(t)).reduce((a,p)=>a+p.cap,0)
   })).filter(x=>x.cap>0).sort((a,b)=>b.free-a.free);
-  const totalFree = byType.reduce((a,b)=>a+b.free,0) || 1;
+  const totalFree = published(state.processors).reduce((a,p)=>a+Math.max(0,p.cap-p.load),0) || 1;
 
   $('#proc-structure').innerHTML = `
-    <div style="display:flex;align-items:baseline;gap:6px;margin-bottom:12px">
+    <div style="display:flex;align-items:baseline;gap:6px;margin-bottom:4px">
       <span class="num" style="font-size:26px;font-weight:700;letter-spacing:-.5px">${fmt(totalFree)}</span>
-      <span style="font-size:12px;color:var(--muted);font-weight:600">吨/月 可用余量</span>
+      <span style="font-size:12px;color:var(--muted);font-weight:600">吨/月 可用余量（按处理厂去重）</span>
+    </div>
+    <div style="font-size:10.5px;color:var(--muted);line-height:1.55;margin-bottom:10px">
+      下方分品类条按可接收品类拆分，同一处理厂会在多个品类中重复出现，分品类数值不能相加。
     </div>
     ${byType.map(x=>`
       <div style="padding:7px 0">
@@ -1351,7 +1559,6 @@ function renderProcView(){
         </div>
       </div>`).join('') || `<div class="empty" style="padding:20px 0">暂无</div>`}`;
 
-  setText('#badge-proc', state.processors.length);
 
   $('#proc-cards').innerHTML = state.processors.map(p=>{
     const free = Math.max(0, p.cap - p.load);
@@ -1368,8 +1575,9 @@ function renderProcView(){
             <span style="display:inline-block;background:var(--green-soft);color:var(--green-deep);padding:0 6px;border-radius:5px;font-weight:600">${esc(p.province)}</span>
             ${esc(p.city)} · 评分 <span class="num" style="color:var(--amber);font-weight:700">${p.rating||'—'}</span>
           </div>
+          <div style="margin-top:5px">${recordStateBadge(p)}</div>
         </div>
-        <button class="btn btn-ghost btn-sm" onclick="delProc('${p.id}')">移除</button>
+        ${recordActions('proc', p)}
       </div>
       <div style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:10px">
         ${p.wasteType ? `<span class="tag tag-green">${esc(p.wasteType)}</span>` : ''}
@@ -1401,7 +1609,7 @@ function renderProcView(){
    ========================================================= */
 function renderDemandView(){
   if (!$('#tbody-demand')) return;
-  const total = state.demands.reduce((a,d)=>a+d.qty,0) || 1;
+  const total = published(state.demands).reduce((a,d)=>a+d.qty,0) || 1;
   const rows = state.demands.map(d=>{
     const got = state.usedDem[d.id] || 0;
     return { d, got, rate: d.qty > 0 ? Math.min(1, got/d.qty) : 0 };
@@ -1436,7 +1644,6 @@ function renderDemandView(){
       </div>`).join('')}`;
 
   setText('#demand-count', `${state.demands.length} 条记录`);
-  setText('#badge-demand', state.demands.length);
 
   const srcOf = {};
   state.matches.forEach(m=>m.legs.forEach(l=>l.allocs.forEach(a=>{
@@ -1460,17 +1667,21 @@ function renderDemandView(){
           ? `<span class="tag tag-amber" title="平台有 ${fmt(produced[d.type],1)} 吨产出，但被出价更高的买家拿走了">出价偏低</span>`
           : `<span class="tag tag-red">无货源</span>`);
     return `<tr>
-      <td class="td-strong">${esc(d.company)}</td>
+      <td class="td-strong"><div>${esc(d.company)}</div><div style="margin-top:3px">${recordStateBadge(d)}</div></td>
       <td><span class="tag tag-blue">${esc(d.type)}</span></td>
       <td class="num td-strong">${fmt(d.qty)} 吨</td>
       <td class="num">${d.price?`¥${fmt(d.price)}`:'<span class="td-mute">面议</span>'}</td>
       <td><span style="font-weight:600">${esc(d.province)}</span><span class="td-mute"> · ${esc(d.city)}</span></td>
       <td>
-        <span class="tag ${rate>=0.99?'tag-green':rate>0?'tag-amber':'tag-red'}">${pct(rate)}</span>
-        <span class="td-mute num" style="margin-left:6px">${fmt(got)}吨</span>
+        ${d.status === 'archived'
+          ? '<span class="tag tag-soft">已归档</span>'
+          : d.status !== 'published'
+          ? '<span class="tag tag-amber">待发布</span>'
+          : `<span class="tag ${rate>=0.99?'tag-green':rate>0?'tag-amber':'tag-red'}">${pct(rate)}</span>
+             <span class="td-mute num" style="margin-left:6px">${fmt(got)}吨</span>`}
       </td>
-      <td style="min-width:190px">${srcCell}</td>
-      <td style="text-align:right"><button class="btn btn-ghost btn-sm" onclick="delDemand('${d.id}')">移除</button></td>
+      <td style="min-width:190px">${d.status !== 'published' ? '<span class="td-mute">不参与撮合</span>' : srcCell}</td>
+      <td style="text-align:right">${recordActions('demand', d)}</td>
     </tr>`;
   }).join('') || `<tr><td colspan="8" class="td-mute" style="text-align:center;padding:28px">暂无数据</td></tr>`;
 }
@@ -1481,18 +1692,15 @@ function renderDemandView(){
 function renderMatchView(){
   if (!$('#match-list')) return;
   const st = state.matches;
-  setText('#badge-match', st.length);
 
   const totalSupply = state.supplies.reduce((a,s)=>a+s.qty,0);
   const matchedQty  = st.reduce((a,m)=>a+m.matchedQty,0);
   const outTotal    = st.reduce((a,m)=>a+m.totalOut,0);
   const outMatched  = st.reduce((a,m)=>a+m.totalOutMatched,0);
   const totalDemand = state.demands.reduce((a,d)=>a+d.qty,0) || 1;
-  const closed      = st.filter(m=>m.status==='closed').length;
-  const partial     = st.filter(m=>m.status==='partial').length;
 
-  setText('#match-time', state.lastRun
-    ? '上次运行：' + state.lastRun.toLocaleString('zh-CN',{hour12:false}).replace(/\//g,'-')
+  setText('#match-time', state.runInfo
+    ? '上次运行：' + new Date(state.runInfo.at).toLocaleString('zh-CN',{hour12:false}).replace(/\//g,'-')
     : '尚未运行');
 
   const S = state.stats || {};
@@ -1500,13 +1708,13 @@ function renderMatchView(){
     <div class="flow-box">
       <div class="fb-label">废物入池</div>
       <div class="fb-val num">${fmt(totalSupply)}<small>吨/月</small></div>
-      <div class="fb-sub">${state.supplies.length} 家供给方 · 分布于 ${new Set(state.supplies.map(s=>s.province)).size} 省</div>
+      <div class="fb-sub">${published(state.supplies).length} 家已发布供给方 · 分布于 ${new Set(published(state.supplies).map(s=>s.province)).size} 省</div>
     </div>
     <div class="flow-arrow"><svg viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M13 6l6 6-6 6"/></svg></div>
     <div class="flow-box" style="border-color:#bfe6d8;background:linear-gradient(180deg,#f2fcf8,#fff)">
       <div class="fb-label" style="color:var(--green)">撮合消纳</div>
       <div class="fb-val num" style="color:var(--green-deep)">${fmt(matchedQty)}<small>吨/月</small></div>
-      <div class="fb-sub">撮合率 ${pct(totalSupply?matchedQty/totalSupply:0)} · 跨省 ${pct(S.crossRate||0)}</div>
+      <div class="fb-sub">撮合意向覆盖率 ${pct(totalSupply?matchedQty/totalSupply:0)} · 跨省 ${pct(S.crossRate||0)}</div>
     </div>
     <div class="flow-arrow"><svg viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M13 6l6 6-6 6"/></svg></div>
     <div class="flow-box" style="border-color:#f2e0bb;background:linear-gradient(180deg,#fffcf5,#fff)">
@@ -1524,9 +1732,13 @@ function renderMatchView(){
   let list = st.filter(m=>m.score >= state.threshold);
   if (state.crossFilter === 'cross')      list = list.filter(m=>m.legs.some(l=>l.cross));
   else if (state.crossFilter === 'same')  list = list.filter(m=>m.legs.some(l=>!l.cross));
+  const closed = list.filter(m=>m.status==='closed').length;
+  const partial = list.filter(m=>m.status==='partial').length;
+  const hidden = st.length - list.length;
   setText('#chip-total', `共 ${list.length} 条链路`);
-  setText('#chip-ok', `已闭环 ${closed}`);
+  setText('#chip-ok', `意向覆盖 ${closed}`);
   setText('#chip-part', `部分匹配 ${partial}`);
+  setText('#chip-hidden', `筛选隐藏 ${hidden}`);
 
   if (!list.length){
     $('#match-list').innerHTML = `<div class="empty">
@@ -1543,7 +1755,7 @@ function renderMatchView(){
     const dash = m.score/100*C;
     const ringColor = m.score>=80?'var(--green-2)':m.score>=60?'var(--amber)':'var(--red)';
     const statusTag = m.status==='closed'
-      ? '<span class="tag tag-green">链路闭环</span>'
+      ? '<span class="tag tag-green">撮合意向覆盖</span>'
       : m.status==='partial'
         ? `<span class="tag tag-amber">部分匹配 ${pct(s.qty > 0 ? m.matchedQty/s.qty : 0)}</span>`
         : '<span class="tag tag-red">匹配失败</span>';
@@ -1612,6 +1824,7 @@ function renderMatchView(){
             ${esc(s.company)} · ${esc(s.type)} ${fmt(s.qty)} 吨
             ${statusTag}
             ${m.crossQty > 0.5 ? `<span class="tag tag-amber">跨省 ${fmt(m.crossQty)} 吨</span>` : `<span class="tag tag-soft">省内消纳</span>`}
+            <button type="button" class="explain-link" data-explain="${esc(s.id)}">评分依据</button>
           </div>
           <div class="match-head-sub">
             ${m.legs.length} 家加工厂承接 · 产出 ${fmt(m.totalOut,1)} 吨 · 被吸收 ${fmt(m.totalOutMatched,1)} 吨 ·
@@ -1630,7 +1843,7 @@ function renderMatchView(){
           <span class="td-mute">（收运 ¥${fmt(m.freight1Sum)} + 配送 ¥${fmt(m.freight2Sum)}）</span></span>
         <span>未消纳废物 <b class="num" style="color:${m.left>0.5?'var(--red)':'var(--green)'}">${fmt(m.left)} 吨</b></span>
         <span>碳减排 <b class="num">${fmt(m.co2,1)} tCO₂e</b></span>
-        <span style="margin-left:auto;color:var(--muted)">${new Date().toLocaleTimeString('zh-CN',{hour12:false})}</span>
+        <span style="margin-left:auto;color:var(--muted)">${state.runInfo ? new Date(state.runInfo.at).toLocaleTimeString('zh-CN',{hour12:false}) : '—'}</span>
       </div>
     </div>`;
   }).join('');
@@ -1742,8 +1955,8 @@ function renderRegionView(){
     if (r.out > 0 && r.in > 0)  stateTag = '<span class="tag tag-amber">双向调剂</span>';
     else if (r.out > 0)         stateTag = '<span class="tag tag-amber">净调出</span>';
     else if (r.in > 0)          stateTag = '<span class="tag tag-blue">净调入</span>';
-    else if (gap > 1)           stateTag = '<span class="tag tag-red">产能缺口</span>';
-    else if (gap < -1)          stateTag = '<span class="tag tag-green">产能富余</span>';
+    else if (gap > 1)           stateTag = '<span class="tag tag-red">总量缺口</span>';
+    else if (gap < -1)          stateTag = '<span class="tag tag-green">总量富余</span>';
     else                        stateTag = '<span class="tag tag-soft">自平衡</span>';
     return `<tr>
       <td class="td-strong">${r.province}</td>
@@ -1837,6 +2050,59 @@ function buildStaticOptions(){
    表单提交后写入 localStorage，再就地重算并刷新当前页。
    --------------------------------------------------------- */
 
+function clearEditingUrl(){
+  state.editing = null;
+  const u = new URL(location.href);
+  u.searchParams.delete('edit');
+  history.replaceState(null, '', u.pathname + (u.search ? u.search : '') + u.hash);
+}
+function editSupply(id){ location.href = 'supply.html?edit=' + encodeURIComponent(id); }
+function editProc(id){ location.href = 'proc.html?edit=' + encodeURIComponent(id); }
+function editDemand(id){ location.href = 'demand.html?edit=' + encodeURIComponent(id); }
+function prefillEditForm(){
+  const id = new URLSearchParams(location.search).get('edit');
+  if (!id) return;
+  const conf = {supply:['supplies','#form-supply'], proc:['processors','#form-proc'], demand:['demands','#form-demand']}[PAGE];
+  if (!conf) return;
+  const rec = (state[conf[0]]||[]).find(r=>r.id===id);
+  if (!rec){ toast('未找到要编辑的记录','err'); return; }
+  state.editing = { kind:PAGE, id };
+  const form = document.querySelector(conf[1]);
+  if (PAGE === 'supply'){
+    form.company.value = rec.company || '';
+    form.type.value = rec.type || '';
+    form.qty.value = rec.qty || '';
+    form.price.value = rec.price || '';
+    form.province.value = rec.province || '';
+    form.city.value = rec.city || '';
+  } else if (PAGE === 'proc'){
+    form.name.value = rec.name || '';
+    form.province.value = rec.province || '';
+    form.city.value = rec.city || '';
+    form.cap.value = rec.cap || '';
+    form.load.value = rec.load || 0;
+    $$('#chk-accepts .chk').forEach(el=>{
+      const i = el.querySelector('input');
+      const on = !!(i && rec.accepts.includes(i.value));
+      if (i) i.checked = on;
+      el.classList.toggle('on', on);
+    });
+    const ob = $('#outs-box');
+    if (ob){ ob.innerHTML=''; (rec.outputs||[]).forEach(o=>addOutRow(o.type, o.ratio)); if (!(rec.outputs||[]).length) addOutRow(); }
+  } else {
+    form.company.value = rec.company || '';
+    form.type.value = rec.type || '';
+    form.qty.value = rec.qty || '';
+    form.price.value = rec.price || '';
+    form.province.value = rec.province || '';
+    form.city.value = rec.city || '';
+  }
+  const impact = affectedLinks(PAGE, rec.id);
+  showNotice(`正在编辑记录；当前影响 ${impact} 条链路，保存后将回到「待发布」状态。`, { action:'取消编辑', onAction:()=>{ clearEditingUrl(); location.reload(); } });
+  form.scrollIntoView({behavior:'smooth', block:'center'});
+  setTimeout(()=>form.querySelector('input,select')?.focus(), 350);
+}
+
 function bindForms(){
   // 供给方
   const fsSupply = $('#form-supply');
@@ -1853,16 +2119,29 @@ function bindForms(){
     if (!PROVINCE_REGION[province]){ toast('请选择所在省份', 'err'); return; }
     if (!(qty > 0)){ toast('月产出量需为大于 0 的数字', 'err'); return; }
 
+    if (state.editing && state.editing.kind === 'supply'){
+      const rec = state.supplies.find(x=>x.id===state.editing.id);
+      if (rec){
+        const before = rec.status;
+        Object.assign(rec, { company, type, qty, price:Math.max(0,toNum(f.get('price'),0)), province, city, status:'pending' });
+        logAudit('编辑供给', company, before, 'pending');
+        clearEditingUrl(); e.target.reset(); saveState(); buildStaticOptions(); renderAll();
+        toast('供给记录已更新，状态回到「待发布」');
+        return;
+      }
+    }
+
     state.supplies.push({
       id:'S'+(++seq), company, type, qty,
       price: Math.max(0, toNum(f.get('price'), 0)),
-      province, city
+      province, city, status:'pending', source:'user'
     });
+    logAudit('提交供给登记', `${company} · ${type} ${qty} 吨`, '', 'pending');
     e.target.reset();
     saveState();
     buildStaticOptions();
-    toast('供给登记成功，已加入全国撮合池');
-    runMatch(true);
+    renderAll();
+    toast('供给登记已提交，状态为「待发布」；发布后进入撮合');
   });
 
   // 加工厂
@@ -1891,9 +2170,26 @@ function bindForms(){
     if (!outputs.length){ toast('请至少填写一项产出物与收率','err'); return; }
 
     const load = Math.min(Math.max(0, toNum(f.get('load'), 0)), cap);
+    if (state.editing && state.editing.kind === 'proc'){
+      const rec = state.processors.find(x=>x.id===state.editing.id);
+      if (rec){
+        const before = rec.status;
+        Object.assign(rec, { name, province, city, accepts, cap, load, outputs, status:'pending' });
+        logAudit('编辑加工能力', name, before, 'pending');
+        clearEditingUrl(); e.target.reset();
+        $$('#chk-accepts .chk').forEach(el=>{ el.classList.remove('on'); const i=el.querySelector('input'); if(i)i.checked=false; });
+        const ob = $('#outs-box'); if (ob){ ob.innerHTML=''; addOutRow('再生纸浆','0.82'); addOutRow('纸板','0.10'); }
+        saveState(); buildStaticOptions(); renderAll();
+        toast('加工能力已更新，状态回到「待发布」');
+        return;
+      }
+    }
+
     state.processors.push({
-      id:'P'+(++seq), name, province, city, rating:4.5, accepts, cap, load, outputs
+      id:'P'+(++seq), name, province, city, rating:4.5, accepts, cap, load, outputs,
+      status:'pending', source:'user'
     });
+    logAudit('提交加工能力', `${name} · ${fmt(cap)} 吨/月`, '', 'pending');
     e.target.reset();
     $$('#chk-accepts .chk').forEach(el=>{
       el.classList.remove('on');
@@ -1903,8 +2199,8 @@ function bindForms(){
     if (ob){ ob.innerHTML=''; addOutRow(); addOutRow(); }
     saveState();
     buildStaticOptions();
-    toast('加工能力登记成功');
-    runMatch(true);
+    renderAll();
+    toast('加工能力已提交，状态为「待发布」；发布后进入撮合');
   });
 
   // 需求方
@@ -1921,33 +2217,126 @@ function bindForms(){
     if (!PROVINCE_REGION[province]){ toast('请选择所在省份', 'err'); return; }
     if (!(qty > 0)){ toast('月需求量需为大于 0 的数字', 'err'); return; }
 
+    if (state.editing && state.editing.kind === 'demand'){
+      const rec = state.demands.find(x=>x.id===state.editing.id);
+      if (rec){
+        const before = rec.status;
+        Object.assign(rec, { company, type, qty, price:Math.max(0,toNum(f.get('price'),0)), province, city, status:'pending' });
+        logAudit('编辑需求', company, before, 'pending');
+        clearEditingUrl(); e.target.reset(); saveState(); buildStaticOptions(); renderAll();
+        toast('需求记录已更新，状态回到「待发布」');
+        return;
+      }
+    }
+
     state.demands.push({
       id:'D'+(++seq), company, type, qty,
       price: Math.max(0, toNum(f.get('price'), 0)),
-      province, city
+      province, city, status:'pending', source:'user'
     });
+    logAudit('提交产品需求', `${company} · ${type} ${qty} 吨`, '', 'pending');
     e.target.reset();
     saveState();
     buildStaticOptions();
-    toast('产品需求登记成功');
-    runMatch(true);
+    renderAll();
+    toast('产品需求已提交，状态为「待发布」；发布后进入撮合');
   });
 
   const addOut = $('#btn-add-out');
   if (addOut) addOut.addEventListener('click', ()=>addOutRow());
 }
 
+function csvEscape(v){
+  return '"' + String(v == null ? '' : v).replace(/"/g,'""') + '"';
+}
+function downloadCsv(filename, rows){
+  const csv = '\uFEFF' + rows.map(r=>r.map(csvEscape).join(',')).join('\r\n');
+  const blob = new Blob([csv], {type:'text/csv;charset=utf-8'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); }, 0);
+}
+function exportOverviewCsv(){
+  const st = state.stats || {};
+  const totalSupply = published(state.supplies).reduce((a,s)=>a+s.qty,0);
+  const matchedQty = state.matches.reduce((a,m)=>a+m.matchedQty,0);
+  const crossFlows = (state.flows||[]).filter(f=>f.cross).length;
+  const localCount = state.supplies.filter(s=>s.source==='user').length
+    + state.processors.filter(p=>p.source==='user').length
+    + state.demands.filter(d=>d.source==='user').length;
+  const rows = [
+    ['指标','数值','单位','口径'],
+    ['数据覆盖省份', st.provinceCount||0, '省', '供给 + 加工 + 需求三端并集'],
+    ['覆盖城市', st.cityCount||0, '市', '三端并集'],
+    ['废物总量', totalSupply, '吨/月', '当前已发布供给登记合计'],
+    ['撮合消纳量', matchedQty, '吨/月', '撮合链路实际分配量'],
+    ['撮合意向覆盖率', totalSupply ? (matchedQty/totalSupply*100).toFixed(1) : '0.0', '%', '撮合消纳量 / 废物总量；不代表签约或联单'],
+    ['跨省调运量', st.crossQty||0, '吨/月', '撮合后跨省收运量'],
+    ['企业级跨省链路', st.crossLegs||0, '条', '按供给方—处理厂链路计'],
+    ['省际流向', crossFlows, '条', '按省份对去重'],
+    ['物流成本', ((st.freightTotal||0)/10000).toFixed(1), '万元/月', '收运段 + 配送段'],
+    ['本地登记记录', localCount, '条', '用户在当前浏览器新增，非真实企业台账'],
+    ['数据口径', '演示种子 + 本地登记', '', '不包含真实企业名录']
+  ];
+  downloadCsv(`总览指标_演示数据_${new Date().toISOString().slice(0,10)}.csv`, rows);
+  toast('总览指标已导出（演示数据）');
+}
+function exportTableCsv(tbodySelector, title){
+  const tbody = document.querySelector(tbodySelector);
+  const table = tbody ? tbody.closest('table') : null;
+  if (!table){ toast('没有可导出的表格','err'); return; }
+  const heads = [...table.querySelectorAll('thead th')].map(th=>th.innerText.trim());
+  const rows = [heads];
+  [...tbody.querySelectorAll('tr')].forEach(tr=>{
+    rows.push([...tr.querySelectorAll('td')].map(td=>td.innerText.trim()));
+  });
+  if (rows.length <= 1){ toast('表格暂无数据','err'); return; }
+  downloadCsv(`${title}_演示数据_${new Date().toISOString().slice(0,10)}.csv`, rows);
+  toast(title + '已导出（演示数据）');
+}
+
 function bindActions(){
-  // 顶栏「运行智能撮合」：在当前页立即求解；不在撮合页则跳转到撮合页
+  $('#drawer-close')?.addEventListener('click', closeDrawer);
+  $('#drawer-mask')?.addEventListener('click', closeDrawer);
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeDrawer(); });
+  $('#btn-audit')?.addEventListener('click', openAudit);
+  $('#match-list')?.addEventListener('click', e=>{
+    const b = e.target.closest('[data-explain]');
+    if (b) openExplain(b.dataset.explain);
+  });
+  $('#btn-run-log')?.addEventListener('click', openRunLog);
+
+  // 顶栏主按钮：每个页面只做当前页任务，不再全站跳转到撮合页
   const btnRun = $('#btn-run');
-  if (btnRun) btnRun.addEventListener('click', ()=>{
-    if (PAGE !== 'match'){ location.href = 'match.html'; return; }
-    runMatch(false);
+  if (btnRun) btnRun.addEventListener('click', ()=>runMatch(false));
+
+  const btnOverview = $('#btn-cta-overview');
+  if (btnOverview) btnOverview.addEventListener('click', exportOverviewCsv);
+
+  const btnRegion = $('#btn-cta-region');
+  if (btnRegion) btnRegion.addEventListener('click', ()=>exportTableCsv('#tbody-region','区域供需台账'));
+
+  const btnChina = $('#btn-cta-china');
+  if (btnChina) btnChina.addEventListener('click', ()=>{
+    if (typeof window.exportChinaFacilities === 'function') window.exportChinaFacilities();
+    else toast('设施清单尚未准备就绪','err');
+  });
+
+  const btnForm = $('#btn-cta-form');
+  if (btnForm) btnForm.addEventListener('click', ()=>{
+    const form = document.querySelector('#form-supply, #form-proc, #form-demand');
+    if (!form) return;
+    if (typeof form.requestSubmit === 'function') form.requestSubmit();
+    else form.submit();
   });
 
   const btnReset = $('#btn-reset');
   if (btnReset) btnReset.addEventListener('click', ()=>{
-    if (!confirm('将清空所有新增登记，恢复初始演示数据，确定吗？')) return;
+    const typed = prompt('将清空所有新增登记与操作记录，恢复初始演示数据。\n请输入“重置”确认：');
+    if (typed !== '重置') return;
     try{ resetToSeed(); }
     catch(err){ console.error('[LoopLink] 重置失败', err); toast('重置失败，请刷新页面重试','err'); }
   });
@@ -1956,6 +2345,7 @@ function bindActions(){
   if (range) range.addEventListener('input', e=>{
     state.threshold = +e.target.value;
     setText('#score-val', state.threshold);
+    persistFilterState();
     renderMatchView();
   });
 
@@ -1966,13 +2356,13 @@ function bindActions(){
     b.addEventListener('click', ()=>{
       $$('#seg-cross button').forEach(x=>x.classList.toggle('on', x===b));
       state.crossFilter = b.dataset.f;
+      persistFilterState();
       renderMatchView();
     });
   });
 }
 
 /* ---------- 撮合运行态：加载遮罩 / 防重入 / 错误兜底 ---------- */
-let matchTimer = 0;
 let matching = false;
 let errorNoticeAt = 0;
 
@@ -2003,6 +2393,7 @@ function hideLoading(){
 function resetToSeed(){
   seedState();
   try{ localStorage.removeItem(LS_KEY); }catch(e){}
+  logAudit('重置演示数据', '恢复初始演示种子', '当前数据', '演示种子');
   saveState();
   const ob = $('#outs-box');
   if (ob){ ob.innerHTML=''; addOutRow('再生纸浆','0.82'); addOutRow('纸板','0.10'); }
@@ -2012,13 +2403,44 @@ function resetToSeed(){
   });
   buildStaticOptions();
   computeMatches();
+  recordRun();
+  saveState();
   renderAll();
   toast('已恢复初始演示数据');
 }
 
+function logAudit(action, detail, before, after){
+  state.audit.unshift({
+    at: new Date().toISOString(),
+    actor: '本地演示用户',
+    action,
+    detail: detail || '',
+    before: before == null ? '' : before,
+    after: after == null ? '' : after
+  });
+  state.audit = state.audit.slice(0, 80);
+}
+function recordRun(){
+  const st = state.stats || {};
+  const info = {
+    id: 'RUN-' + Date.now().toString(36).toUpperCase(),
+    at: new Date().toISOString(),
+    actor: '本地演示用户',
+    dataVersion: 'demo-v1.1',
+    summary: `${state.matches.length} 条供给链路 · ${fmt(st.matched||0)} 吨/月 · 跨省 ${st.crossLegs||0} 条企业链路`
+  };
+  const prev = state.runInfo;
+  state.runInfo = info;
+  state.lastRun = new Date(info.at);
+  state.runHistory.unshift(info);
+  state.runHistory = state.runHistory.slice(0, 20);
+  logAudit('运行撮合', info.summary, prev ? prev.id : '', info.id);
+}
 function executeMatch(showToast){
   try{
     computeMatches();
+    recordRun();
+    saveState();
     renderAll();
     if (showToast) toast(`撮合完成：${state.matches.length} 条链路 · 跨省 ${state.stats.crossLegs} 条`);
     return true;
@@ -2031,39 +2453,88 @@ function executeMatch(showToast){
 
 function runMatch(silent){
   if (silent){ executeMatch(false); return; }   // 表单提交后的就地重算
-  if (matching) return;                          // 遮罩期间不重复触发
+  if (matching) return;                          // 防重入
   setMatchBusy(true);
-  showLoading('正在全国范围内求解最优撮合链路…');
-  clearTimeout(matchTimer);
-  matchTimer = setTimeout(()=>{
-    try{ executeMatch(true); }
-    finally{ setMatchBusy(false); hideLoading(); }
-  }, 620);
+  try{
+    executeMatch(true);
+  } finally {
+    setMatchBusy(false);
+    hideLoading();
+  }
 }
 
-function delSupply(id){
-  state.supplies = state.supplies.filter(s=>s.id!==id);
-  saveState();
-  runMatch(true); toast('已移除该供给记录');
+function kindKey(kind){ return kind==='supply' ? 'supplies' : kind==='proc' ? 'processors' : 'demands'; }
+function affectedLinks(kind, id){
+  return state.matches.filter(m => {
+    if (kind==='supply') return m.supply.id===id;
+    if (kind==='proc') return m.legs.some(l=>l.processor.id===id);
+    return m.legs.some(l=>l.allocs.some(a=>a.demand && a.demand.id===id));
+  }).length;
 }
-function delProc(id){
-  state.processors = state.processors.filter(p=>p.id!==id);
+function deleteRecord(kind, id){
+  const key = kindKey(kind);
+  const arr = state[key] || [];
+  const idx = arr.findIndex(r=>r.id===id);
+  if (idx < 0) return;
+  const rec = arr[idx];
+  const impact = affectedLinks(kind, id);
+  const label = kind==='supply' ? '供给记录' : kind==='proc' ? '加工厂' : '需求记录';
+  if (!confirm(`删除后会影响 ${impact} 条撮合链路。确定删除这条${label}吗？`)) return;
+  arr.splice(idx,1);
+  state.lastDeleted = { kind, key, index:idx, record:rec, at:Date.now() };
+  logAudit('删除' + label, `${rec.company||rec.name} · 影响 ${impact} 条链路`, rec.status, 'deleted');
   saveState();
-  runMatch(true); toast('已移除该加工厂');
+  runMatch(true);
   buildStaticOptions();
+  showNotice(`已删除${label}「${rec.company||rec.name}」，影响 ${impact} 条链路。`, {
+    action: '撤销删除', onAction: undoDelete
+  });
 }
-function delDemand(id){
-  state.demands = state.demands.filter(d=>d.id!==id);
+function undoDelete(){
+  const d = state.lastDeleted;
+  if (!d) return;
+  const arr = state[d.key] || [];
+  arr.splice(Math.min(d.index, arr.length), 0, d.record);
+  state.lastDeleted = null;
+  logAudit('撤销删除', `${d.record.company||d.record.name}`, 'deleted', d.record.status);
   saveState();
-  runMatch(true); toast('已移除该需求记录');
+  runMatch(true);
+  buildStaticOptions();
+  toast('已撤销删除');
 }
+function publishRecord(kind, id){
+  const key = kindKey(kind), rec = (state[key]||[]).find(r=>r.id===id);
+  if (!rec) return;
+  const before = rec.status;
+  rec.status = 'published';
+  logAudit('发布' + (kind==='supply'?'供给':kind==='proc'?'加工能力':'需求'), `${rec.company||rec.name}`, before, 'published');
+  saveState();
+  runMatch(true);
+  toast('已发布，已重新进入撮合');
+}
+function archiveRecord(kind, id){
+  const key = kindKey(kind), rec = (state[key]||[]).find(r=>r.id===id);
+  if (!rec) return;
+  const impact = affectedLinks(kind, id);
+  if (!confirm(`归档后该记录不再参与撮合，将影响 ${impact} 条链路。确定归档吗？`)) return;
+  const before = rec.status;
+  rec.status = 'archived';
+  logAudit('归档' + (kind==='supply'?'供给':kind==='proc'?'加工能力':'需求'), `${rec.company||rec.name} · 影响 ${impact} 条链路`, before, 'archived');
+  saveState();
+  runMatch(true);
+  toast('已归档');
+}
+function delSupply(id){ deleteRecord('supply', id); }
+function delProc(id){ deleteRecord('proc', id); }
+function delDemand(id){ deleteRecord('demand', id); }
 
 function exportPlan(){
   if (!state.matches.length){ toast('请先运行撮合','err'); return; }
   const rows = [['供给方','供给省份','供给城市','废物类型','废物量(吨)','加工厂','加工省份','加工城市',
                  '承接量(吨)','废物是否跨省','收运距离(km)','收运单价(元/吨)','收运运费(元)',
                  '再生品','产出量(吨)','需求方','需求省份','需求城市','配送量(吨)',
-                 '再生品是否跨省','配送距离(km)','配送单价(元/吨)','配送运费(元)','单价(元/吨)','匹配度']];
+                 '再生品是否跨省','配送距离(km)','配送单价(元/吨)','配送运费(元)','单价(元/吨)','匹配度',
+                 '供给数据来源','加工厂数据来源','需求数据来源']];
   state.matches.forEach(m=>{
     m.legs.forEach(l=>{
       const allocs = l.allocs.length ? l.allocs : [{demand:null, product:'—', qty:0, price:null,
@@ -2082,7 +2553,10 @@ function exportPlan(){
           a.demand ? a.km2 : '',
           a.demand ? a.unitFreight2 : '',
           a.demand ? a.freight2.toFixed(0) : '',
-          a.price || '', l.score
+          a.price || '', l.score,
+          m.supply.source === 'user' ? '本地登记' : '演示种子',
+          l.processor.source === 'user' ? '本地登记' : '演示种子',
+          a.demand ? (a.demand.source === 'user' ? '本地登记' : '演示种子') : ''
         ]);
       });
     });
@@ -2091,7 +2565,7 @@ function exportPlan(){
   const blob = new Blob([csv], {type:'text/csv;charset=utf-8'});
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
-  a.download = '循链全国撮合方案_' + new Date().toISOString().slice(0,10) + '.csv';
+  a.download = '循链全国撮合方案_演示数据_' + new Date().toISOString().slice(0,10) + '.csv';
   a.click();
   setTimeout(()=>URL.revokeObjectURL(a.href), 3000);
   toast('撮合方案已导出 CSV');
@@ -2180,11 +2654,13 @@ function init(){
 
   // 交互绑定只做一次；后续重算 / 重置不再重复挂监听
   try{
+    readFilterState();
     buildStaticOptions();
     const ob = $('#outs-box');
     if (ob){ ob.innerHTML=''; addOutRow('再生纸浆', '0.82'); addOutRow('纸板', '0.10'); }
     bindForms();
     bindActions();
+    applyFilterUI();
     if (typeof bindPlantMapActions === 'function') bindPlantMapActions();
     if (typeof bindChinaMapActions === 'function') bindChinaMapActions();
   }catch(err){
@@ -2192,10 +2668,13 @@ function init(){
     return;
   }
 
-  // 每次进入页面都重新求解撮合，保证 8 个页面读到同一份结果
+  // 每次进入页面都重新求解撮合，保证 7 个页面读到同一份结果
   try{
     computeMatches();
+    if (!state.runInfo) recordRun();
+    saveState();
     renderAll();
+    prefillEditForm();
   }catch(err){
     console.error('[LoopLink] 首次撮合 / 渲染失败，尝试回退演示数据', err);
     try{
@@ -2219,3 +2698,4 @@ function init(){
 
 try{ init(); }
 catch(err){ showBootError(err); }
+

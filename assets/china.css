@@ -13,18 +13,26 @@
 .cm-head .card-title{font-size:15px;gap:9px;flex-wrap:wrap}
 .cm-crumb{font-size:10px;color:var(--muted);font-weight:500;margin-left:2px}
 .cm-tools{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
-.cm-filter{display:flex;align-items:center;gap:6px;border:1px solid #d5e7dd;background:#fff;
+.cm-filter{display:flex;align-items:center;gap:6px;border:1px solid #e2e8e5;background:#fff;
   border-radius:7px;padding:3px 8px;height:30px}
 .cm-filter span{font-size:9px;font-weight:700;color:#7b9288;white-space:nowrap;letter-spacing:.3px}
 .cm-filter select{border:0;background:transparent;font:inherit;font-size:10.5px;color:var(--ink-2);
   font-weight:650;outline:none;cursor:pointer;max-width:150px}
-.cm-filter:focus-within{border-color:#8fc9b4;box-shadow:0 0 0 2px rgba(15,139,108,.08)}
+.cm-cover-inline{border:0;border-left:1px solid #e1eee7;background:transparent;height:22px;
+  padding:0 1px 0 8px;margin-left:2px;font:inherit;font-size:9.5px;font-weight:750;color:#0f6f59;
+  cursor:pointer;white-space:nowrap}
+.cm-cover-inline:hover{color:#0c7a60;text-decoration:underline}
+.cm-cover-inline.cm-cover-on{background:#e8f6ef;border-left-color:transparent;border-radius:4px;padding:2px 6px}
+.cm-cover-inline[hidden]{display:none!important}
 .cm-tools .btn[hidden]{display:none}
 .cm-tools .btn:disabled{opacity:.42;cursor:not-allowed}
 .cm-tools .btn.cm-cover-on{background:#0f8b6c;border-color:#0f8b6c;color:#fff}
 .cm-tools .btn.cm-cover-on:hover{background:#0c7a60;border-color:#0c7a60;color:#fff}
+.cm-tools .btn.cm-nearby-on{background:#e8f6ef;border-color:#a8d8c6;color:#0f6f59}
 
 /* 附近处理厂查询 */
+.cm-nearby[hidden]{display:none!important}
+.cm-nearby [hidden]{display:none!important}
 .cm-nearby{padding:9px 18px 10px;border-top:1px solid #edf5f1;border-bottom:1px solid #edf5f1;background:#fbfefc}
 .cm-nearby-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .cm-nearby-field{display:flex;align-items:center;gap:5px;font-size:9px;color:#7b9288;font-weight:700;letter-spacing:.2px}
@@ -53,15 +61,26 @@
 
 /* 附近处理厂列表 */
 .cm-nearby-list{display:flex;flex-direction:column;gap:6px}
-.cm-nearby-item{display:flex;align-items:center;gap:8px;border:1px solid #e1eee7;background:#fbfefc;
-  border-radius:8px;padding:8px 9px;cursor:pointer;font:inherit;text-align:left;color:var(--ink-2)}
+.cm-nearby-item{display:flex;align-items:flex-start;gap:8px;border:1px solid #e1eee7;background:#fbfefc;
+  border-radius:8px;padding:9px 9px;cursor:pointer;font:inherit;text-align:left;color:var(--ink-2)}
 .cm-nearby-item:hover{background:#f1faf6;border-color:#c9e5d8}
 .cm-nearby-item .rank{width:17px;height:17px;border-radius:50%;background:#fdf0dc;color:#a95400;
-  font-size:9px;font-weight:800;display:flex;align-items:center;justify-content:center;flex:0 0 auto}
-.cm-nearby-item .nm{font-size:11px;font-weight:700;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.cm-nearby-item .dist{font-size:10px;font-weight:800;color:#b45309;flex:0 0 auto}
-.cm-nearby-item .ct{font-size:8.5px;color:var(--muted);flex:0 0 auto}
+  font-size:9px;font-weight:800;display:flex;align-items:center;justify-content:center;flex:0 0 auto;margin-top:2px}
+.cm-nearby-main{display:flex;flex-direction:column;gap:2px;flex:1;min-width:0}
+.cm-nearby-item .nm{font-size:11px;font-weight:750;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cm-nearby-item .meta{font-size:8.5px;color:var(--muted);line-height:1.45;white-space:normal;overflow-wrap:anywhere}
+.cm-nearby-scores{display:flex;flex-wrap:wrap;gap:4px;margin-top:2px}
+.cm-nearby-scores span{font-size:8.5px;font-weight:700;border-radius:4px;padding:1px 4px;line-height:1.45}
+.cm-nearby-scores .s-env{background:#e6f6ee;color:#0f6f59}
+.cm-nearby-scores .s-time{background:#fff4dc;color:#a35f00}
+.cm-nearby-scores .s-econ{background:#e8f1fb;color:#2f6aa8}
+.cm-nearby-total{font-size:17px;font-weight:800;color:#b45309;flex:0 0 auto;line-height:1.1;text-align:right}
+.cm-nearby-total small{display:block;font-size:8px;color:var(--muted);font-weight:500;margin-top:2px}
 .cm-nearby-loc{font-size:9px;color:var(--muted);line-height:1.6;margin-top:4px}
+.cm-detail-scores{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-top:9px}
+.cm-detail-scores div{background:#f7fcfa;border:1px solid #e1eee7;border-radius:6px;padding:5px 4px;text-align:center}
+.cm-detail-scores span{display:block;font-size:8px;color:var(--muted);margin-bottom:1px}
+.cm-detail-scores b{font-size:13px;color:#0f6f59}
 
 /* 覆盖范围模式 */
 .cm-region{stroke:#fff;stroke-width:.9;vector-effect:non-scaling-stroke;cursor:pointer;
@@ -86,6 +105,14 @@
 .cm-stage{position:relative;height:680px;margin:0 12px;border:1px solid #dcece5;border-radius:12px;
   background:radial-gradient(120% 100% at 50% 0%,#f7fcfa 0%,#eef8f3 100%);overflow:hidden}
 .cm-stage svg{display:block;width:100%;height:100%}
+.cm-zoom{position:absolute;right:12px;bottom:12px;display:flex;align-items:center;gap:3px;
+  padding:4px;background:rgba(255,255,255,.94);border:1px solid #dcece5;border-radius:8px;
+  box-shadow:0 6px 18px rgba(15,35,29,.08);z-index:4}
+.cm-zoom-btn,.cm-zoom-reset{border:0;background:#f4faf7;color:#315e50;border-radius:5px;
+  height:25px;min-width:25px;font:inherit;font-size:15px;font-weight:700;line-height:1;cursor:pointer}
+.cm-zoom-btn:hover,.cm-zoom-reset:hover{background:#e6f5ee}
+.cm-zoom-reset{font-size:9.5px;padding:0 7px;font-weight:650}
+.cm-zoom-val{min-width:37px;text-align:center;font-size:9.5px;font-weight:750;color:#5c7b70;font-variant-numeric:tabular-nums}
 .cm-stage::after{content:"";position:absolute;inset:0;pointer-events:none;
   background:radial-gradient(90% 70% at 50% 50%,transparent 60%,rgba(15,139,108,.035) 100%)}
 .cm-mobile-note{display:none;font-size:10px;color:var(--muted);padding:8px 16px 0}
@@ -94,6 +121,7 @@
 .cm-legend .lg{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
 .cm-legend i{width:8px;height:8px;border-radius:50%;display:inline-block;flex:0 0 auto}
 .cm-legend .lg-province{width:12px;height:8px;border-radius:2px;background:#dff1e8;border:1px solid #b9dccb}
+.cm-legend .lg-local{width:10px;height:10px;border-radius:50%;border:1.5px dashed #2563eb;background:#fff}
 .cm-legend .lg-note{margin-left:auto;color:#9aaba3;font-size:9px}
 
 /* 地图元素 */
@@ -117,6 +145,9 @@
   transition:r .12s,filter .12s}
 .cm-plant:hover .cm-dot{filter:brightness(1.06);stroke-width:2}
 .cm-plant.sel .cm-dot{stroke:#173b30;stroke-width:2}
+.cm-user-halo{fill:none;stroke:#2563eb;stroke-width:1.5;stroke-dasharray:2 2;
+  vector-effect:non-scaling-stroke;pointer-events:none;opacity:.9}
+.cm-plant.user .cm-dot{stroke:#2563eb;stroke-width:1.8}
 .cm-plant .cm-hit{fill:transparent;cursor:pointer}
 .cm-plant .cm-plant-name{fill:#173b30;font-weight:650;pointer-events:none;
   paint-order:stroke;stroke:#f7fcfa;stroke-linejoin:round}

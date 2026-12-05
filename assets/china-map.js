@@ -10,7 +10,8 @@
   const DATA = window.DEMO_PLANTS_MAP;
   if (!GEO || !DATA) return;
 
-  const PLANTS = DATA.plants || [];
+  const BASE_PLANTS = DATA.plants || [];
+  const PLANTS = BASE_PLANTS.slice();
   const PROVINCES = GEO.provinces || [];
   const MAPS = GEO.provinceMaps || {};
   const PJ = GEO.projection || {};
@@ -19,17 +20,162 @@
   const byShort = {};
   PROVINCES.forEach(p => { byShort[p.short] = p; });
 
-  const plantProv = {};
-  PLANTS.forEach(p => {
-    const prov = byShort[p.province] || null;
-    plantProv[p.id] = prov;
-  });
-
   const WASTE_ORDER = ['废纸','废塑料','废金属','电子废弃物','废纺织品','废橡胶','餐厨垃圾','废旧锂电池','废木材','废玻璃'];
+  const plantProv = {};
   const wasteCounts = {};
-  PLANTS.forEach(p => (p.accepts||[]).forEach(t => { wasteCounts[t] = (wasteCounts[t]||0)+1; }));
+  function rebuildPlantIndexes(){
+    Object.keys(plantProv).forEach(k=>delete plantProv[k]);
+    Object.keys(wasteCounts).forEach(k=>delete wasteCounts[k]);
+    PLANTS.forEach(p => {
+      plantProv[p.id] = byShort[p.province] || PROVINCES.find(x=>x.name===p.province) || null;
+      (p.accepts||[]).forEach(t => { wasteCounts[t] = (wasteCounts[t]||0)+1; });
+    });
+  }
+  rebuildPlantIndexes();
 
-  const ui = { province:null, selected:null, waste:'all', coverage:false, region:null, coverageData:null, nearby:null };
+  let userPlantsLoaded = false;
+  function loadUserPlants(){
+    if (userPlantsLoaded) return;
+    userPlantsLoaded = true;
+    let raw = {};
+    try{ raw = JSON.parse(localStorage.getItem('looplink.state.v1') || '{}') || {}; }catch(e){ return; }
+    const cityMap = window.LOOPLINK_CITY || {};
+    (raw.processors || []).forEach((p, idx) => {
+      if (!p || p.source !== 'user' || p.status !== 'published') return;
+      if (PLANTS.some(x=>x.id===p.id)) return;
+      const prov = PROVINCES.find(x=>x.short===p.province || x.name===p.province);
+      if (!prov) return;
+      let ll = null;
+      const cityKey = String(p.city||'').replace(/市$/,'');
+      if (Number.isFinite(p.lat) && Number.isFinite(p.lng)) ll = {lat:p.lat, lng:p.lng};
+      else if (cityMap[cityKey]) ll = {lat:cityMap[cityKey][0], lng:cityMap[cityKey][1]};
+      else { const c = unproject(prov.center[0], prov.center[1]); ll = {lat:c.lat, lng:c.lng}; }
+      const off = ((idx % 7) - 3) * 0.035;
+      const accepts = (p.accepts || []).filter(t=>WASTE_ORDER.includes(t));
+      if (!accepts.length) return;
+      PLANTS.push({
+        id:p.id, name:p.name, province:p.province, city:p.city,
+        lat:ll.lat + off, lng:ll.lng + off * 0.8,
+        type: accepts.length > 1 ? '综合型' : '单类型',
+        accepts, outputs: p.outputs || [],
+        cap: Number(p.cap)||0, load: Number(p.load)||0,
+        rating: Number(p.rating)||4.5,
+        address: p.address || `本地登记 · ${p.province}${p.city}`,
+        source:'user', status:'published', isUser:true
+      });
+    });
+    rebuildPlantIndexes();
+  }
+
+  const ui = { province:null, selected:null, waste:'all', coverage:false, region:null, coverageData:null, nearby:null, zoom:1, panX:0, panY:0 };
+  const MAP_STATE_KEY = 'looplink.map.v1';
+
+  function readMapUrl(){
+    let saved = {};
+    try{ saved = JSON.parse(localStorage.getItem(MAP_STATE_KEY) || '{}') || {}; }catch(e){}
+    const p = new URLSearchParams(location.search);
+    const type = p.get('type') || saved.type;
+    if (type && WASTE_ORDER.includes(type)) ui.waste = type;
+    const prov = p.get('province') || saved.province;
+    if (prov && MAPS[String(prov)]) ui.province = String(prov);
+    const cov = p.get('coverage') || (saved.coverage ? '1' : '');
+    if (ui.waste !== 'all' && cov === '1') ui.coverage = true;
+    const z = Number(p.get('zoom') || saved.zoom || 1);
+    if (Number.isFinite(z)) ui.zoom = Math.max(1, Math.min(5, z));
+    const plant = p.get('plant') || saved.plant;
+    if (plant && plantById(plant)) ui.selected = plant;
+  }
+  function syncMapUrl(){
+    try{
+      localStorage.setItem(MAP_STATE_KEY, JSON.stringify({
+        type:ui.waste, province:ui.province, coverage:ui.coverage ? 1 : 0, zoom:ui.zoom, plant:ui.selected
+      }));
+    }catch(e){}
+    const u = new URL(location.href);
+    if (ui.waste !== 'all') u.searchParams.set('type', ui.waste); else u.searchParams.delete('type');
+    if (ui.province) u.searchParams.set('province', ui.province); else u.searchParams.delete('province');
+    if (ui.coverage && ui.waste !== 'all') u.searchParams.set('coverage','1'); else u.searchParams.delete('coverage');
+    if (ui.zoom > 1) u.searchParams.set('zoom', ui.zoom.toFixed(1)); else u.searchParams.delete('zoom');
+    if (ui.selected) u.searchParams.set('plant', ui.selected); else u.searchParams.delete('plant');
+    history.replaceState(null, '', u.pathname + (u.search ? u.search : '') + u.hash);
+  }
+
+  function applyZoomTransform(svg){
+    if (!svg) return;
+    const g = svg.querySelector('.cm-zoom-layer');
+    const vb = svg.viewBox.baseVal;
+    if (!g || !vb || !vb.width) return;
+    const z = ui.zoom;
+    const tx = (vb.x + vb.width / 2) * (1 - z) + ui.panX;
+    const ty = (vb.y + vb.height / 2) * (1 - z) + ui.panY;
+    g.setAttribute('transform', `translate(${tx.toFixed(2)} ${ty.toFixed(2)}) scale(${z.toFixed(3)})`);
+    const val = document.querySelector('#cm-zoom-val');
+    if (val) val.textContent = z.toFixed(1) + '×';
+  }
+  function wrapZoom(html, svg){
+    const vb = svg.viewBox.baseVal;
+    const z = ui.zoom;
+    const tx = (vb.x + vb.width / 2) * (1 - z) + ui.panX;
+    const ty = (vb.y + vb.height / 2) * (1 - z) + ui.panY;
+    return `<g class="cm-zoom-layer" transform="translate(${tx.toFixed(2)} ${ty.toFixed(2)}) scale(${z.toFixed(3)})">${html}</g>`;
+  }
+  function setZoom(z, sync){
+    ui.zoom = Math.max(1, Math.min(5, Math.round(z * 10) / 10));
+    if (ui.zoom === 1){ ui.panX = 0; ui.panY = 0; }
+    const svg = document.querySelector('#cm-map');
+    applyZoomTransform(svg);
+    if (svg) svg.style.cursor = ui.zoom > 1 ? 'grab' : 'default';
+    if (sync !== false) syncMapUrl();
+  }
+  function resetZoom(){ ui.panX = 0; ui.panY = 0; setZoom(1); }
+
+  function bindZoom(){
+    const stage = document.querySelector('#cm-stage');
+    const svg = document.querySelector('#cm-map');
+    if (!stage || !svg) return;
+    stage.querySelectorAll('[data-zoom]').forEach(btn=>{
+      btn.addEventListener('click', ()=>{
+        const a = btn.dataset.zoom;
+        if (a === 'in') setZoom(ui.zoom + 0.5);
+        else if (a === 'out') setZoom(ui.zoom - 0.5);
+        else resetZoom();
+      });
+    });
+    stage.addEventListener('wheel', e=>{
+      if (!e.target.closest('#cm-map')) return;
+      e.preventDefault();
+      setZoom(ui.zoom + (e.deltaY < 0 ? 0.5 : -0.5));
+    }, {passive:false});
+
+    let dragging = false, moved = false, sx=0, sy=0, px=0, py=0;
+    svg.addEventListener('pointerdown', e=>{
+      if (ui.zoom <= 1) return;
+      dragging = true; moved = false; sx=e.clientX; sy=e.clientY; px=ui.panX; py=ui.panY;
+      svg.style.cursor = 'grabbing';
+    });
+    svg.addEventListener('pointermove', e=>{
+      if (!dragging) return;
+      const dx = e.clientX - sx, dy = e.clientY - sy;
+      if (Math.abs(dx) + Math.abs(dy) > 3) moved = true;
+      const vb = svg.viewBox.baseVal;
+      const rect = svg.getBoundingClientRect();
+      ui.panX = px + dx * vb.width / Math.max(rect.width,1);
+      ui.panY = py + dy * vb.height / Math.max(rect.height,1);
+      applyZoomTransform(svg);
+    });
+    svg.addEventListener('pointerup', ()=>{
+      dragging = false; svg.style.cursor = ui.zoom > 1 ? 'grab' : 'default';
+      if (moved) setTimeout(()=>{ moved = false; }, 0);
+    });
+    svg.addEventListener('pointerleave', ()=>{
+      dragging = false; svg.style.cursor = ui.zoom > 1 ? 'grab' : 'default';
+    });
+    svg.addEventListener('click', e=>{
+      if (moved){ e.stopPropagation(); e.preventDefault(); }
+    }, true);
+    svg.style.cursor = ui.zoom > 1 ? 'grab' : 'default';
+    applyZoomTransform(svg);
+  }
   let bound = false;
 
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -244,17 +390,45 @@
       const r=national ? 2.3 : clamp(vb[2]/260,.32,1.4);
       return `<g><circle class="cm-cover-dot" cx="${x}" cy="${y}" r="${r}"/><circle class="cm-cover-dot-core" cx="${x}" cy="${y}" r="${Math.max(.16,r*.35)}"/></g>`;
     }).join('');
-    svg.innerHTML = national
+    const inner = national
       ? `<g class="cm-regions">${paths}</g><g class="cm-province-labels">${labels}</g><g>${dots}</g>`
       : `<g class="cm-regions">${paths}</g><g class="cm-city-labels">${labels}</g><g>${dots}</g>`;
+    svg.innerHTML = wrapZoom(inner, svg);
+    applyZoomTransform(svg);
   }
   /* ---------- 附近处理厂查询 ---------- */
   function nearbyResults(type, lat, lng){
-    return PLANTS
+    const nearest = PLANTS
       .filter(p => (p.accepts||[]).includes(type))
       .map(p => ({ p, km:haversineKm(lat,lng,p.lat,p.lng) }))
       .sort((a,b) => a.km-b.km || a.p.id.localeCompare(b.p.id))
-      .slice(0,5);
+      .slice(0,5)
+      .map((r,i) => ({
+        ...r,
+        distanceRank: i+1,
+        eval: window.PlantEval ? window.PlantEval.evaluatePlant(r.p, type, lat, lng, 20) : null
+      }));
+
+    const timeVals = nearest.map(x => x.eval && x.eval.time ? x.eval.time.costPerT : 0);
+    const netVals = nearest.map(x => x.eval && x.eval.econ ? x.eval.econ.netPerT : 0);
+    const minT = Math.min(...timeVals), maxT = Math.max(...timeVals);
+    const minN = Math.min(...netVals), maxN = Math.max(...netVals);
+    const timeSpan = maxT-minT, netSpan = maxN-minN;
+
+    const scored = nearest.map(x => {
+      const env = x.eval && x.eval.env && x.eval.env.feasible ? x.eval.env.score : 0;
+      const t = x.eval && x.eval.time ? x.eval.time.costPerT : 0;
+      const net = x.eval && x.eval.econ ? x.eval.econ.netPerT : 0;
+      const timeScore = timeSpan > 1e-9 ? 100*(maxT-t)/timeSpan : 50;
+      const econScore = netSpan > 1e-9 ? 100*(net-minN)/netSpan : 50;
+      const composite = 0.45*env + 0.20*timeScore + 0.35*econScore;
+      return { ...x, envScore:Math.round(env*10)/10, timeScore:Math.round(timeScore*10)/10,
+               econScore:Math.round(econScore*10)/10, composite:Math.round(composite*10)/10,
+               timePerT:t, netPerT:net };
+    });
+    scored.sort((a,b) => b.composite-a.composite || b.envScore-a.envScore || b.netPerT-a.netPerT);
+    scored.forEach((x,i) => x.rank = i+1);
+    return scored;
   }
   function nearbyOverlay(){
     if (!ui.nearby) return '';
@@ -287,26 +461,33 @@
         <div class="cm-side-title">附近处理厂<small>· ${esc(n.type)}</small></div>
         <div class="cm-side-tags">
           <span class="tag tag-green">${results.length} 家</span>
-          <span class="tag tag-soft">直线距离</span>
-          <span class="tag tag-amber">最近 ${Math.min(5,results.length)} 家</span>
+          <span class="tag tag-soft">按综合排序</span>
+          <span class="tag tag-amber">20 吨/车测算</span>
         </div>
       </div>
       <div class="cm-side-body">
-        <div class="cm-nearby-loc">查询位置：${n.lat.toFixed(4)}, ${n.lng.toFixed(4)}<br>类型：${esc(n.type)} · 按直线距离升序</div>
+        <div class="cm-nearby-loc">查询位置：${n.lat.toFixed(4)}, ${n.lng.toFixed(4)}<br>类型：${esc(n.type)} · 先取最近 5 家，再按三指标综合排序</div>
         <div class="cm-sec">
-          <div class="cm-sec-head"><span class="cm-sec-title">最近处理厂</span><span class="cm-sec-sub">点击查看详情</span></div>
+          <div class="cm-sec-head"><span class="cm-sec-title">最近 5 家 · 综合排序</span><span class="cm-sec-sub">点击查看详情</span></div>
           <div class="cm-nearby-list">
             ${results.map((r,i)=>`
               <button type="button" class="cm-nearby-item" data-cm-plant="${esc(r.p.id)}">
-                <span class="rank">${i+1}</span>
-                <span class="nm">${esc(r.p.name)}</span>
-                <span class="ct">${esc(r.p.city)}</span>
-                <span class="dist">${r.km.toFixed(1)} km</span>
+                <span class="rank">${r.rank || i+1}</span>
+                <span class="cm-nearby-main">
+                  <span class="nm">${esc(r.p.name)}</span>
+                  <span class="meta">${esc(r.p.city)} · 距离 ${r.km.toFixed(1)} km · 时间 ¥${r.timePerT}/t · 净收益 ¥${r.netPerT}/t</span>
+                  <span class="cm-nearby-scores">
+                    <span class="s-env">环保 ${r.envScore}</span>
+                    <span class="s-time">时间 ${r.timeScore}</span>
+                    <span class="s-econ">经济 ${r.econScore}</span>
+                  </span>
+                </span>
+                <span class="cm-nearby-total">${r.composite}<small>综合</small></span>
               </button>`).join('')}
           </div>
         </div>
         <div class="cm-detail-actions"><button type="button" class="cm-back-inline" data-cm-nearby-clear>清除查询</button></div>
-        <div class="cm-note">距离为经纬度球面直线距离；显示最近 ${results.length} 家（至少 3 家，若该类型不足则显示全部）。点击处理厂查看接收/产出、能力与负荷。</div>
+        <div class="cm-note">综合分 = 环保指数 45% + 时间分 20% + 经济分 35%（时间权重已从 30% 下调）。时间分和经济分在最近 5 家内做相对归一化；环保指数为 0–100 绝对分。距离为直线距离，三指标内部按 ×1.3 估算公路里程、按 20 吨/车测算。</div>
       </div>`;
   }
 
@@ -314,9 +495,10 @@
     const box = document.querySelector('#cm-kpis');
     if (!box) return;
     const c = provinceCounts(list);
-    const typeName = ui.waste === 'all' ? '演示处理厂' : `可处理${ui.waste}`;
+    const localCount = (list || filteredPlants()).filter(p=>p.isUser).length;
+    const typeName = ui.waste === 'all' ? '处理厂' : `可处理${ui.waste}`;
     const kpis = [
-      { label:typeName, val:c.plants, unit:'家', icon:'<path d="M3 20h18M5 20V9l4 2V9l4 2V8l4 2v10"/><path d="M9 20v-4h6v4"/>', bg:'var(--green-soft)', cl:'var(--green-2)', foot:ui.waste==='all' ? `${c.plants} 家演示数据处理厂` : `能处理「${ui.waste}」的处理厂` },
+      { label:typeName, val:c.plants, unit:'家', icon:'<path d="M3 20h18M5 20V9l4 2V9l4 2V8l4 2v10"/><path d="M9 20v-4h6v4"/>', bg:'var(--green-soft)', cl:'var(--green-2)', foot:`${c.plants} 家处理厂${localCount?` · 本地登记 ${localCount}`:' · 演示种子'}` },
       { label:'覆盖省份', val:c.provinces, unit:'个', icon:'<path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z"/><path d="M9 3v15M15 6v15"/>', bg:'var(--blue-soft)', cl:'#3778c9', foot:`全国 34 个省级行政区中的 ${c.provinces} 个` },
       { label:'覆盖城市', val:c.cities, unit:'个', icon:'<circle cx="12" cy="5" r="2.2"/><circle cx="5" cy="19" r="2.2"/><circle cx="19" cy="19" r="2.2"/><path d="M12 7.4v3.2"/><path d="M10.3 11.7 6.4 16.7"/><path d="M13.7 11.7l3.9 5"/>', bg:'var(--amber-soft)', cl:'var(--amber)', foot:'处理厂所在城市' },
       { label:'综合型处理厂', val:c.comp, unit:'家', icon:'<path d="M4 7h16M4 12h16M4 17h10"/><circle cx="19" cy="17" r="2"/>', bg:'var(--lime-soft)', cl:'#5d9b1f', foot:`占 ${c.plants || 0} 家的 ${c.plants ? Math.round(c.comp/c.plants*100) : 0}%` }
@@ -372,14 +554,16 @@
     }).join('');
     const dots = nationalMarkers(list).map(m => {
       const p=m.p, col=typeColor(p);
-      return `<g class="cm-plant${p.id===ui.selected?' sel':''}" data-cm-plant="${esc(p.id)}" tabindex="0" role="button"
+      return `<g class="cm-plant${p.id===ui.selected?' sel':''}${p.isUser?' user':''}" data-cm-plant="${esc(p.id)}" tabindex="0" role="button"
           aria-label="${esc(p.name)}，${esc(p.province)}${esc(p.city)}，${esc(p.type)}">
+        ${p.isUser?`<circle class="cm-user-halo" cx="${m.x.toFixed(1)}" cy="${m.y.toFixed(1)}" r="${(m.r+3.6).toFixed(1)}"/>`:''}
         <circle class="cm-hit" cx="${m.x.toFixed(1)}" cy="${m.y.toFixed(1)}" r="${(m.r+4).toFixed(1)}"/>
         <circle class="cm-dot" cx="${m.x.toFixed(1)}" cy="${m.y.toFixed(1)}" r="${m.r.toFixed(1)}" fill="${col}"/>
         <circle class="cm-dot-core" cx="${m.x.toFixed(1)}" cy="${m.y.toFixed(1)}" r="${Math.max(1, m.r*.22).toFixed(1)}"/>
       </g>`;
     }).join('');
-    svg.innerHTML = `<g class="cm-provinces">${paths}</g><g class="cm-province-labels">${labels}</g><g class="cm-dots">${dots}</g>${nearbyOverlay()}`;
+    svg.innerHTML = wrapZoom(`<g class="cm-provinces">${paths}</g><g class="cm-province-labels">${labels}</g><g class="cm-dots">${dots}</g>${nearbyOverlay()}`, svg);
+    applyZoomTransform(svg);
   }
 
   /* ---------- 省级标签布局：优先右侧/左侧，冲突时向外找空位 ---------- */
@@ -472,9 +656,10 @@
     const dots = placed.map(({m,box,anchor,x,tx,ty}) => {
       const p=m.p, col=typeColor(p);
       const baseline = box[1] + box[3]*.78;
-      return `<g class="cm-plant${p.id===ui.selected?' sel':''}" data-cm-plant="${esc(p.id)}" tabindex="0" role="button"
+      return `<g class="cm-plant${p.id===ui.selected?' sel':''}${p.isUser?' user':''}" data-cm-plant="${esc(p.id)}" tabindex="0" role="button"
           aria-label="${esc(p.name)}，${esc(p.type)}，核准能力 ${Number(p.cap).toLocaleString('zh-CN')} 吨/月">
         <line class="cm-leader" x1="${m.x}" y1="${m.y}" x2="${tx}" y2="${ty}"/>
+        ${p.isUser?`<circle class="cm-user-halo" cx="${m.x}" cy="${m.y}" r="${(r+3).toFixed(2)}"/>`:''}
         <circle class="cm-hit" cx="${m.x}" cy="${m.y}" r="${(r+6).toFixed(2)}"/>
         <circle class="cm-dot" cx="${m.x}" cy="${m.y}" r="${r.toFixed(2)}" fill="${col}"/>
         <circle class="cm-dot-core" cx="${m.x}" cy="${m.y}" r="${Math.max(.22,r*.22).toFixed(2)}"/>
@@ -483,7 +668,8 @@
       </g>`;
     }).join('');
 
-    svg.innerHTML = `<g class="cm-cities">${cityPaths}</g><g class="cm-city-labels">${cityLabels}</g><g class="cm-dots">${dots}</g>`;
+    svg.innerHTML = wrapZoom(`<g class="cm-cities">${cityPaths}</g><g class="cm-city-labels">${cityLabels}</g><g class="cm-dots">${dots}</g>`, svg);
+    applyZoomTransform(svg);
   }
 
   /* ---------- 头部 / 侧栏 ---------- */
@@ -495,7 +681,7 @@
     const suffix = ui.waste === 'all' ? '' : ' · ' + ui.waste;
     if (ui.nearby){
       title.textContent = '附近处理厂';
-      crumb.textContent = `${ui.nearby.type} · ${ui.nearby.lat.toFixed(4)}, ${ui.nearby.lng.toFixed(4)}`;
+      crumb.textContent = `${ui.nearby.type} · 综合排序 · ${ui.nearby.lat.toFixed(4)}, ${ui.nearby.lng.toFixed(4)}`;
       back.hidden = true;
       return;
     }
@@ -535,16 +721,23 @@
       const methods = sel.type === '综合型' ? '综合型' : '单类型';
       const outputs = (sel.outputs||[]).map(o => `<span class="cm-flow-chip">${esc(o.type)} <b>${Math.round(o.ratio*100)}%</b></span>`).join('');
       const accepts = (sel.accepts||[]).map(a => `<span class="cm-flow-chip">${esc(a)}</span>`).join('');
+      const near = ui.nearby ? (ui.nearby.results||[]).find(x => x.p.id===sel.id) : null;
       box.innerHTML = `
         <div class="cm-side-head">
-          <div class="cm-eyebrow">Demo Processor · 演示处理厂</div>
+          <div class="cm-eyebrow">${sel.isUser?'LOCAL PROCESSOR · 本地登记':'Demo Processor · 演示处理厂'}</div>
           <div class="cm-side-title">${esc(sel.name)}<small>· ${esc(sel.city)}</small></div>
           <div class="cm-side-tags">
             <span class="tag tag-green">${esc(methods)}</span>
             <span class="tag tag-soft">${esc(sel.province)} · ${esc(sel.city)}</span>
-            <span class="tag tag-amber">评分 ${sel.rating || '—'}</span>
+            ${sel.isUser?'<span class="tag tag-amber">本地登记</span>':`<span class="tag tag-amber">评分 ${sel.rating || '—'}</span>`}
           </div>
           <div class="cm-detail-addr">${esc(sel.address)}</div>
+          ${near ? `<div class="cm-detail-scores">
+            <div><span>综合</span><b>${near.composite}</b></div>
+            <div><span>环保</span><b>${near.envScore}</b></div>
+            <div><span>时间</span><b>${near.timeScore}</b></div>
+            <div><span>经济</span><b>${near.econScore}</b></div>
+          </div>` : ''}
         </div>
         <div class="cm-side-body">
           <div class="cm-sec" style="margin-top:0">
@@ -567,7 +760,7 @@
             <button type="button" class="cm-back-inline" data-cm-backlist>← 返回列表</button>
             ${prov ? `<button type="button" class="cm-back-inline" data-cm-openprov="${prov.adcode}">查看全省地图</button>` : ''}
           </div>
-          <div class="cm-note">地址为演示选址，不是真实企业厂址；处理能力 / 负荷来自演示数据。</div>
+          <div class="cm-note">${sel.isUser ? '本地登记记录，坐标为按城市中心估算，仅用于演示；发布后才能参与地图与撮合。' : '地址为演示选址，不是真实企业厂址；处理能力 / 负荷来自演示数据。'}</div>
         </div>`;
       return;
     }
@@ -605,7 +798,7 @@
                   <span class="dot" style="background:${typeColor(x)}"></span>
                   <span class="nm">${esc(x.name)}</span>
                   <span class="ct">${esc(x.city)}</span>
-                  <span class="cap">${(x.cap/1000).toFixed(1)}k</span>
+                  <span class="cap">${x.isUser ? '本地' : (x.cap/1000).toFixed(1)+'k'}</span>
                 </button>`).join('') : `<div class="cm-empty">该省暂无${ui.waste==='all'?'演示处理厂':'可处理「'+esc(ui.waste)+'」的处理厂'}<br>可点击“返回全国”查看其他省份</div>`}
             </div>
           </div>
@@ -627,7 +820,7 @@
     box.innerHTML = `
       <div class="cm-side-head">
         <div class="cm-eyebrow">China · 全国分布</div>
-        <div class="cm-side-title">${ui.waste==='all'?'全国处理厂':ui.waste+'处理厂'}<small>· 演示数据</small></div>
+        <div class="cm-side-title">${ui.waste==='all'?'全国处理厂':ui.waste+'处理厂'}<small>· ${arrAll.some(p=>p.isUser)?'演示 + 本地登记':'演示数据'}</small></div>
         <div class="cm-side-tags">
           <span class="tag tag-green">${c.plants} 家</span>
           <span class="tag tag-soft">${c.provinces} 省</span>
@@ -641,6 +834,18 @@
           <div class="cm-stat"><div class="l">覆盖城市</div><div class="v">${c.cities}<small>个</small></div></div>
           <div class="cm-stat"><div class="l">综合型</div><div class="v">${c.comp}<small>家</small></div></div>
         </div>
+        ${arrAll.some(p=>p.isUser) ? `<div class="cm-sec">
+          <div class="cm-sec-head"><span class="cm-sec-title">本地登记处理厂</span><span class="cm-sec-sub">${arrAll.filter(p=>p.isUser).length} 家</span></div>
+          <div class="cm-plant-list">
+            ${arrAll.filter(p=>p.isUser).sort((a,b)=>a.name.localeCompare(b.name,'zh')).map(x=>`
+              <button type="button" class="cm-plant-row" data-cm-plant="${esc(x.id)}">
+                <span class="dot" style="background:${typeColor(x)};box-shadow:0 0 0 2px #2563eb"></span>
+                <span class="nm">${esc(x.name)}</span>
+                <span class="ct">${esc(x.city)}</span>
+                <span class="cap">本地</span>
+              </button>`).join('')}
+          </div>
+        </div>` : ''}
         <div class="cm-sec">
           <div class="cm-sec-head"><span class="cm-sec-title">按省份查看</span><span class="cm-sec-sub">点击进入省级地图</span></div>
           <div class="cm-prov-list">
@@ -751,6 +956,7 @@
 
   function updateCoverageBtn(){
     const btn=document.querySelector('#cm-coverage'); if(!btn) return;
+    btn.hidden = ui.waste==='all';
     btn.disabled = ui.waste==='all';
     btn.classList.toggle('cm-cover-on', ui.coverage);
     btn.textContent = ui.coverage ? '退出覆盖' : '查看覆盖范围';
@@ -763,6 +969,13 @@
   function clearNearbyUI(){
     const b=document.querySelector('#cm-nearby-clear'); if(b) b.hidden=true;
     showNearbyMsg('',false);
+  }
+  function setNearbyPanel(open){
+    const panel=document.querySelector('#cm-nearby'); if(!panel) return;
+    panel.hidden=!open;
+    const btn=document.querySelector('#cm-nearby-open');
+    if(btn) btn.classList.toggle('cm-nearby-on', open);
+    if(open) setTimeout(()=>document.querySelector('#cm-lat')?.focus(),30);
   }
   function initNearbyType(){
     const sel=document.querySelector('#cm-nearby-type'); if(!sel) return;
@@ -786,11 +999,11 @@
     ui.waste=type; ui.coverage=false; ui.province=null; ui.selected=null; ui.region=null;
     const filter=document.querySelector('#cm-waste'); if(filter) filter.value=type;
     const clear=document.querySelector('#cm-nearby-clear'); if(clear) clear.hidden=false;
-    showNearbyMsg(`已找到 ${results.length} 家能处理「${type}」的处理厂，最近 ${results[0].km.toFixed(1)} km，地图上标出前 5 家。`,true);
+    showNearbyMsg(`已找到 ${results.length} 家能处理「${type}」的处理厂，最近 ${results[0].km.toFixed(1)} km；已按环保/时间/经济三指标综合排序。`,true);
     render();
   }
   function clearNearby(){
-    ui.nearby=null; ui.selected=null; clearNearbyUI(); render();
+    ui.nearby=null; ui.selected=null; clearNearbyUI(); setNearbyPanel(false); render();
   }
 
   function renderLegend(){
@@ -799,7 +1012,7 @@
     if (ui.nearby){
       box.innerHTML = `
         <span class="lg"><i style="background:#d97706"></i>查询位置</span>
-        <span class="lg"><i style="background:#fff;border:1px solid #d97706"></i>最近 1–5 名</span>
+        <span class="lg"><i style="background:#fff;border:1px solid #d97706"></i>综合 1–5 名</span>
         <span class="lg" style="color:#a95400;font-weight:700">${esc(ui.nearby.type)} · 直线距离</span>
         <span class="lg lg-note">连线指向最近 3 家 · 点击圆点或列表查看详情</span>`;
       return;
@@ -807,6 +1020,7 @@
     box.innerHTML = `
       <span class="lg"><i style="background:${TYPE_COLOR['综合型']}"></i>综合型处理厂</span>
       <span class="lg"><i style="background:${TYPE_COLOR['单类型']}"></i>单类型处理厂</span>
+      ${PLANTS.some(p=>p.isUser)?'<span class="lg"><i class="lg-local"></i>本地登记（蓝环）</span>':''}
       <span class="lg"><i class="lg-province"></i>有匹配处理厂省份</span>
       ${ui.waste!=='all' ? `<span class="lg" style="color:#0f6f59;font-weight:700">当前筛选：${esc(ui.waste)}</span>` : ''}
       <span class="lg lg-note">底图：DataV 行政区划简化 · 演示地址</span>`;
@@ -835,21 +1049,27 @@
 
   function openProvince(ad){
     ui.province = String(ad);
+    ui.zoom = 1; ui.panX = 0; ui.panY = 0;
     ui.selected = null;
     ui.region = null;
     ui.nearby = null;
     clearNearbyUI();
+    setNearbyPanel(false);
+    syncMapUrl();
     render();
     const stage = document.querySelector('#cm-stage');
     if (stage) stage.scrollTop = 0;
   }
   function backNational(){
-    ui.province = null; ui.selected = null; ui.region = null; render();
+    ui.province = null; ui.selected = null; ui.region = null;
+    ui.zoom = 1; ui.panX = 0; ui.panY = 0;
+    syncMapUrl(); render();
   }
   function selectPlant(id){
     const p = plantById(id);
     if (!p) return;
     ui.selected = id;
+    syncMapUrl();
     render();
     const side = document.querySelector('#cm-side');
     if (side) side.scrollTop = 0;
@@ -943,6 +1163,7 @@
       ui.nearby = null;
       clearNearbyUI();
       if (ui.waste === 'all') ui.coverage = false;
+      syncMapUrl();
       render();
     });
     document.querySelector('#cm-coverage')?.addEventListener('click', () => {
@@ -952,7 +1173,13 @@
       ui.selected = null;
       ui.nearby = null;
       clearNearbyUI();
+      setNearbyPanel(false);
+      syncMapUrl();
       render();
+    });
+    document.querySelector('#cm-nearby-open')?.addEventListener('click', () => {
+      const panel=document.querySelector('#cm-nearby');
+      setNearbyPanel(!!panel && panel.hidden);
     });
     document.querySelector('#cm-nearby-search')?.addEventListener('click', queryNearby);
     document.querySelector('#cm-nearby-clear')?.addEventListener('click', clearNearby);
@@ -971,7 +1198,7 @@
       const open = e.target.closest('[data-cm-openprov]');
       if (open){ e.stopPropagation(); openProvince(open.dataset.cmOpenprov); return; }
       const back = e.target.closest('[data-cm-backlist]');
-      if (back){ ui.selected=null; render(); return; }
+      if (back){ ui.selected=null; syncMapUrl(); render(); return; }
       const plant = e.target.closest('[data-cm-plant]');
       if (plant){ e.stopPropagation(); selectPlant(plant.dataset.cmPlant); return; }
       const prov = e.target.closest('[data-cm-province]');
@@ -987,11 +1214,33 @@
     sel.value = ui.waste;
   }
 
+  window.exportChinaFacilities = function(){
+    const list = filteredPlants();
+    if (!list.length){ toast('当前筛选下没有处理厂','err'); return; }
+    const csvEsc = v => '"' + String(v == null ? '' : v).replace(/"/g,'""') + '"';
+    const rows = [
+      ['处理厂','省份','城市','类型','可接收类型','产能(吨/月)','已用(吨/月)','评分','地址'],
+      ...list.map(p => [p.name,p.province,p.city,p.type,(p.accepts||[]).join('、'),p.cap,p.load,p.rating,p.address])
+    ];
+    const csv = '\uFEFF' + rows.map(r=>r.map(csvEsc).join(',')).join('\r\n');
+    const blob = new Blob([csv], {type:'text/csv;charset=utf-8'});
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `设施清单_演示数据_${new Date().toISOString().slice(0,10)}.csv`;
+    document.body.appendChild(a); a.click();
+    setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); },0);
+    toast(`设施清单已导出：${list.length} 家（演示数据）`);
+  };
+
   window.renderChinaMapView = function(){
     if (!document.querySelector('#cm-map')) return;
+    loadUserPlants();
+    readMapUrl();
     initWasteSelect();
     initNearbyType();
     render();
+    bindZoom();
+    syncMapUrl();
   };
   window.bindChinaMapActions = bind;
 })();
