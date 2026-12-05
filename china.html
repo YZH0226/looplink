@@ -30,16 +30,17 @@
                 <span class="cm-crumb" id="cm-crumb">全国 · 34 个省级行政区</span>
               </div>
               <div class="cm-tools">
-                <label class="cm-filter" title="按可处理的废物类型筛选">
+                <div class="cm-filter" title="选择处理厂废物类型后可查看覆盖范围">
                   <span>废物类型</span>
                   <select id="cm-waste" aria-label="按可处理的废物类型筛选处理厂"></select>
-                </label>
-                <button class="btn btn-ghost btn-sm" id="cm-coverage" type="button" disabled>覆盖范围</button>
+                  <button class="cm-cover-inline" id="cm-coverage" type="button" hidden>覆盖范围</button>
+                </div>
+                <button class="btn btn-ghost btn-sm" id="cm-nearby-open" type="button">查询附近</button>
                 <button class="btn btn-ghost btn-sm" id="cm-back" type="button" hidden>← 返回全国</button>
               </div>
             </div>
 
-            <div class="cm-nearby" id="cm-nearby">
+            <div class="cm-nearby" id="cm-nearby" hidden>
               <div class="cm-nearby-row">
                 <label class="cm-nearby-field">纬度
                   <input id="cm-lat" type="number" step="0.0001" min="17" max="54" placeholder="如 30.5928">
@@ -50,7 +51,7 @@
                 <label class="cm-nearby-field">废物类型
                   <select id="cm-nearby-type" aria-label="附近处理厂废物类型"></select>
                 </label>
-                <button class="btn btn-primary btn-sm" id="cm-nearby-search" type="button">查询附近</button>
+                <button class="btn btn-primary btn-sm" id="cm-nearby-search" type="button">开始查询</button>
                 <button class="btn btn-ghost btn-sm" id="cm-nearby-clear" type="button" hidden>清除查询</button>
                 <span class="cm-nearby-hint">输入中国境内经纬度，显示最近的 5 家处理厂</span>
               </div>
@@ -61,6 +62,12 @@
               <svg id="cm-map" viewBox="0 0 1000 760" role="group"
                    aria-label="全国处理厂分布地图：圆点表示处理厂，点击省份进入省级地图"></svg>
               <div class="cm-tooltip" id="cm-tooltip" hidden></div>
+              <div class="cm-zoom" role="group" aria-label="地图缩放">
+                <button type="button" class="cm-zoom-btn" data-zoom="out" aria-label="缩小">−</button>
+                <span class="cm-zoom-val" id="cm-zoom-val">1.0×</span>
+                <button type="button" class="cm-zoom-btn" data-zoom="in" aria-label="放大">＋</button>
+                <button type="button" class="cm-zoom-reset" data-zoom="reset">重置</button>
+              </div>
             </div>
             <div class="cm-mobile-note">点击省份进入省级地图 · 点击圆点查看处理厂信息</div>
             <div class="cm-legend" id="cm-legend"></div>
@@ -83,6 +90,7 @@
 
 <script src="assets/geo-china.js"></script>
 <script src="assets/demo-plants-map.js"></script>
+<script src="assets/plant-eval.js"></script>
 <script src="assets/china-map.js"></script>
 <script src="assets/app.js"></script>
 </body>

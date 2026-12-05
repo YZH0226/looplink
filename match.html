@@ -23,7 +23,10 @@
         <div class="card" style="margin-bottom:14px">
           <div class="card-head">
             <div class="card-title"><span class="bar"></span>撮合结果总览</div>
-            <span class="card-sub" id="match-time">尚未运行</span>
+            <div style="display:flex;align-items:center;gap:8px">
+              <button type="button" class="btn btn-ghost btn-sm" id="btn-run-log">运行记录</button>
+              <span class="card-sub" id="match-time">尚未运行</span>
+            </div>
           </div>
           <div class="flow-sum" id="match-summary"></div>
         </div>
@@ -43,8 +46,9 @@
             </div>
             <div class="chip-row">
               <span class="chip" id="chip-total">共 0 条链路</span>
-              <span class="chip" id="chip-ok">已闭环 0</span>
+              <span class="chip" id="chip-ok">意向覆盖 0</span>
               <span class="chip" id="chip-part">部分匹配 0</span>
+              <span class="chip" id="chip-hidden">筛选隐藏 0</span>
             </div>
             <button class="btn btn-ghost btn-sm" id="btn-export">导出撮合方案</button>
           </div>
